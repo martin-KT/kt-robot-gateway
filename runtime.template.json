@@ -25,9 +25,10 @@
   },
   "channelDefaults": [
     { "match": { "direction": "input", "transport": "kt_shm" }, "buffer": { "capacity": 8, "treatment": "drop_old" } },
-    { "match": { "direction": "output", "transport": "http" }, "buffer": { "capacity": 2, "treatment": "drop_old" }, "validation": { "maxPayloadBytes": 67108864 } }
+    { "match": { "direction": "output", "transport": "http" }, "buffer": { "capacity": 2, "treatment": "drop_old" } }
   ],
-  "channelOverrides": {},
-  "observability": { "metrics": true, "logLevel": "info", "logPayloads": false },
+  "channelOverrides": {
+    "vision": { "codec": { "mode": "passthrough" } }
+  },
   "config": {}
 }
