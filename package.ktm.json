@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "4",
+  "metadata": {
+    "name": "video_gateway_glob",
+    "description": "Transport-neutral video gateway with logical multi-source vision input.",
+    "version": "0.1.0",
+    "author": "Kinematic Trees Team",
+    "packageType": "local"
+  },
+  "dataflow": {
+    "inputs": [
+      {
+        "name": "vision",
+        "datatype": "[]kt/vision/image_sample",
+        "description": "Logical multi-source JPEG VisionSample input"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "mux",
+        "datatype": "kt/common/blob_sample",
+        "description": "Multiplexed JSON frames/status"
+      },
+      {
+        "name": "status",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON stream status records"
+      }
+    ]
+  },
+  "runtime": {
+    "sdk": "rust",
+    "languageVersion": ">=1.75"
+  },
+  "config": {
+    "type": "object",
+    "properties": {},
+    "required": []
+  },
+  "dependencies": {
+    "system": [],
+    "packages": []
+  },
+  "distribution": {
+    "packages": []
+  }
+}

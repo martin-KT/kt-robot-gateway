@@ -1,0 +1,18 @@
+[package]
+name = "video_gateway_glob"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+kt_common = { path = "../../crates/kt_common" }
+kt_messages = { path = "../../crates/kt_messages" }
+kt_node = { path = "../../crates/kt_node" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }

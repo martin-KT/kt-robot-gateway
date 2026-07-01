@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "4",
+  "id": "video_gateway_glob",
+  "package": "./package.ktm.json",
+  "execution": { "algorithm": { "mode": "fixed_rate", "frequencyHz": 2 } },
+  "transport": {
+    "kt_shm": {
+      "routes": {
+        "vision": {
+          "mode": "client",
+          "service": "kt/video/*",
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 16777216,
+          "pollIntervalMs": 10
+        }
+      }
+    },
+    "http": {
+      "bind": { "interface": "127.0.0.1", "port": ${PORT} },
+      "routes": {
+        "mux": { "mode": "server", "path": "/output/mux", "method": "GET" },
+        "status": { "mode": "server", "path": "/output/status", "method": "GET" }
+      }
+    }
+  },
+  "channelDefaults": [
+    { "match": { "direction": "input", "transport": "kt_shm" }, "buffer": { "capacity": 8, "treatment": "drop_old" } },
+    { "match": { "direction": "output", "transport": "http" }, "buffer": { "capacity": 2, "treatment": "drop_old" }, "validation": { "maxPayloadBytes": 67108864 } }
+  ],
+  "channelOverrides": {},
+  "observability": { "metrics": true, "logLevel": "info", "logPayloads": false },
+  "config": {}
+}
