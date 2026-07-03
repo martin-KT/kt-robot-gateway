@@ -9,6 +9,8 @@
         "vision": {
           "mode": "client",
           "service": "kt/video/*",
+          "wire": { "shape": "element" },
+          "source": { "from": "glob_capture" },
           "subscriberBufferSize": 2,
           "maxSampleSize": 16777216,
           "pollIntervalMs": 10
@@ -28,7 +30,7 @@
     { "match": { "direction": "output", "transport": "http" }, "buffer": { "capacity": 2, "treatment": "drop_old" } }
   ],
   "channelOverrides": {
-    "vision": { "codec": { "mode": "passthrough" } }
+    "vision": { "codec": { "decode": "passthrough" } }
   },
   "config": {}
 }

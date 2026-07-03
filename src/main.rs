@@ -2,34 +2,24 @@ use std::{
     collections::BTreeMap,
     env,
     path::{Path, PathBuf},
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
 
 use anyhow::{bail, Context, Result};
-use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use kt_common::MessageFrame;
-use kt_messages::vision::vision_sample;
-use kt_node::{AlgorithmMode, RunOptions};
+use kt_messages::{
+    common::element_array::{self, ElementArrayItem},
+    observability::node_metrics,
+    vision::vision_sample,
+};
+use kt_node::RunOptions;
 use serde::Serialize;
 
 const VISION: &str = "vision";
+const METRICS_IN: &str = "metrics_in";
 const MUX: &str = "mux";
+const METRICS: &str = "metrics";
 const STATUS: &str = "status";
-
-#[derive(Clone, Debug, Serialize)]
-struct GatewayOutput {
-    generated_at_ms: u128,
-    frames: Vec<FrameRecord>,
-    statuses: Vec<StatusRecord>,
-}
-
-#[derive(Clone, Debug, Serialize)]
-struct FrameRecord {
-    stream_id: String,
-    label: String,
-    content_type: String,
-    payload_base64: String,
-}
 
 #[derive(Clone, Debug, Serialize)]
 struct StatusRecord {
@@ -51,6 +41,7 @@ struct SourceState {
 
 struct Gateway {
     states: BTreeMap<String, SourceState>,
+    metric_samples: BTreeMap<String, Vec<u8>>,
     stale_after: Duration,
     disconnected_after: Duration,
 }
@@ -59,6 +50,7 @@ impl Gateway {
     fn new() -> Result<Self> {
         Ok(Self {
             states: BTreeMap::new(),
+            metric_samples: BTreeMap::new(),
             stale_after: Duration::from_millis(env_u64("KT_STALE_AFTER_MS", 1200)),
             disconnected_after: Duration::from_millis(env_u64("KT_DISCONNECTED_AFTER_MS", 3000)),
         })
@@ -66,10 +58,11 @@ impl Gateway {
 
     fn step(&mut self, ctx: &mut kt_node::AlgorithmContext) -> Result<()> {
         let now = Instant::now();
-        let mut frames = Vec::new();
+        let mut latest_samples = BTreeMap::new();
 
         for sample in ctx.get(VISION, kt_node::GetMode::AllAvailable)?.samples()? {
             let stream_id = sample.source.as_str().to_string();
+            validate_image_sample(&stream_id, sample.value.bytes.as_ref())?;
             let state = self
                 .states
                 .entry(stream_id.clone())
@@ -84,13 +77,17 @@ impl Gateway {
             }
             state.last_ok = Some(now);
             state.last_error = None;
-            let (content_type, payload) = frame_payload(sample.value.bytes.as_ref());
-            frames.push(FrameRecord {
-                stream_id,
-                label: state.label.clone(),
-                content_type,
-                payload_base64: B64.encode(payload),
-            });
+            latest_samples.insert(stream_id, sample.value.bytes.clone());
+        }
+
+        for sample in ctx
+            .get(METRICS_IN, kt_node::GetMode::AllAvailable)?
+            .samples()?
+        {
+            let node_id = sample.source.as_str().to_string();
+            validate_node_metrics_sample(&node_id, sample.value.bytes.as_ref())?;
+            self.metric_samples
+                .insert(node_id, sample.value.bytes.to_vec());
         }
 
         let statuses: Vec<_> = self
@@ -106,24 +103,41 @@ impl Gateway {
                 )
             })
             .collect();
-        let output = GatewayOutput {
-            generated_at_ms: unix_ms(),
-            frames,
-            statuses: statuses.clone(),
-        };
-        ctx.set(MUX, MessageFrame::new(serde_json::to_vec(&output)?))?;
+        let items = latest_samples
+            .into_iter()
+            .map(|(source_id, payload)| ElementArrayItem::new(source_id, payload))
+            .collect::<Result<Vec<_>>>()?;
+        let mux = element_array::build(vision_sample::DATATYPE, items)?;
+        ctx.set(MUX, MessageFrame::new(mux))?;
+        if !self.metric_samples.is_empty() {
+            let metric_items = self
+                .metric_samples
+                .iter()
+                .map(|(source_id, payload)| ElementArrayItem::new(source_id, payload.clone()))
+                .collect::<Result<Vec<_>>>()?;
+            let metrics = element_array::build(node_metrics::DATATYPE, metric_items)?;
+            ctx.set(METRICS, MessageFrame::new(metrics))?;
+        }
         ctx.set(STATUS, MessageFrame::new(serde_json::to_vec(&statuses)?))?;
         Ok(())
     }
 }
 
-fn frame_payload(bytes: &[u8]) -> (String, Vec<u8>) {
-    match vision_sample::read(bytes)
-        .and_then(|sample| Ok(vision_sample::compressed_data(&sample)?.to_vec()))
-    {
-        Ok(data) => ("image/jpeg".to_string(), data),
-        Err(_) => ("image/jpeg".to_string(), bytes.to_vec()),
+fn validate_image_sample(stream_id: &str, bytes: &[u8]) -> Result<()> {
+    let sample = vision_sample::read(bytes)
+        .with_context(|| format!("source '{stream_id}' did not provide a valid ImageSample"))?;
+    let _ = vision_sample::compressed_data(&sample)
+        .with_context(|| format!("source '{stream_id}' ImageSample had no payload"))?;
+    Ok(())
+}
+
+fn validate_node_metrics_sample(node_id: &str, bytes: &[u8]) -> Result<()> {
+    let sample = node_metrics::read(bytes)
+        .with_context(|| format!("node '{node_id}' did not provide a valid NodeMetricsSample"))?;
+    if sample.node_id().is_none() {
+        anyhow::bail!("node '{node_id}' NodeMetricsSample had no node_id");
     }
+    Ok(())
 }
 
 fn status_for(
@@ -168,15 +182,11 @@ async fn main() -> Result<()> {
         .unwrap_or_else(|| Path::new("."))
         .join("package.ktm.json");
     let app = kt_node::setup(&package_path, &runtime_path)?;
-    let hz = env_f64("KT_GATEWAY_HZ", 2.0);
     app.run_with_options(
         |_| Gateway::new(),
         |gateway, ctx| gateway.step(ctx),
         |_, _| Ok(()),
-        RunOptions {
-            mode: Some(AlgorithmMode::FixedRate),
-            frequency_hz: Some(hz),
-        },
+        RunOptions::default(),
     )
     .await
 }
@@ -187,19 +197,6 @@ fn env_u64(name: &str, default: u64) -> u64 {
         .and_then(|v| v.parse().ok())
         .unwrap_or(default)
 }
-fn env_f64(name: &str, default: f64) -> f64 {
-    env::var(name)
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(default)
-}
-fn unix_ms() -> u128 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or(Duration::ZERO)
-        .as_millis()
-}
-
 fn parse_runtime_arg() -> Result<PathBuf> {
     let mut args = env::args().skip(1);
     let mut runtime = env::var_os("KT_RUNTIME").map(PathBuf::from);

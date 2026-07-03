@@ -13,13 +13,23 @@
         "name": "vision",
         "datatype": "[]kt/vision/image_sample",
         "description": "Logical multi-source JPEG VisionSample input"
+      },
+      {
+        "name": "metrics_in",
+        "datatype": "[]kt/observability/node_metrics",
+        "description": "Globbed node metrics samples from all live pipeline nodes"
       }
     ],
     "outputs": [
       {
         "name": "mux",
-        "datatype": "kt/common/blob_sample",
-        "description": "Multiplexed JSON frames/status"
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/vision/image_sample> containing latest compressed samples per discovered source"
+      },
+      {
+        "name": "metrics",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/observability/node_metrics> containing latest metrics per discovered node"
       },
       {
         "name": "status",
