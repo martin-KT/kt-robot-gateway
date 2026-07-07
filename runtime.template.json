@@ -20,7 +20,7 @@
     "http": {
       "bind": { "interface": "127.0.0.1", "port": ${PORT} },
       "routes": {
-        "mux": { "mode": "server", "path": "/output/mux", "method": "GET" },
+        "video": { "mode": "server", "path": "/output/video", "method": "GET" },
         "status": { "mode": "server", "path": "/output/status", "method": "GET" }
       }
     }

@@ -17,7 +17,7 @@ use serde::Serialize;
 
 const VISION: &str = "vision";
 const METRICS_IN: &str = "metrics_in";
-const MUX: &str = "mux";
+const VIDEO: &str = "video";
 const METRICS: &str = "metrics";
 const STATUS: &str = "status";
 
@@ -107,8 +107,8 @@ impl Gateway {
             .into_iter()
             .map(|(source_id, payload)| ElementArrayItem::new(source_id, payload))
             .collect::<Result<Vec<_>>>()?;
-        let mux = element_array::build(vision_sample::DATATYPE, items)?;
-        ctx.set(MUX, MessageFrame::new(mux))?;
+        let video = element_array::build(vision_sample::DATATYPE, items)?;
+        ctx.set(VIDEO, MessageFrame::new(video))?;
         if !self.metric_samples.is_empty() {
             let metric_items = self
                 .metric_samples

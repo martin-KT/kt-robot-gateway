@@ -22,7 +22,7 @@
     ],
     "outputs": [
       {
-        "name": "mux",
+        "name": "video",
         "datatype": "kt/common/element_array",
         "description": "Binary ElementArray<kt/vision/image_sample> containing latest compressed samples per discovered source"
       },
