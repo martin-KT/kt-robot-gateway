@@ -13,7 +13,18 @@
           "source": { "from": "glob_capture" },
           "subscriberBufferSize": 2,
           "maxSampleSize": 16777216,
-          "pollIntervalMs": 10
+          "pollIntervalMs": 10,
+          "discoveryIntervalMs": 1000
+        },
+        "metrics_in": {
+          "mode": "client",
+          "service": "kt/observability/*/node_metrics",
+          "wire": { "shape": "element" },
+          "source": { "from": "glob_capture" },
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 262144,
+          "pollIntervalMs": 10,
+          "discoveryIntervalMs": 1000
         }
       }
     },
@@ -21,6 +32,7 @@
       "bind": { "interface": "127.0.0.1", "port": ${PORT} },
       "routes": {
         "video": { "mode": "server", "path": "/output/video", "method": "GET" },
+        "metrics": { "mode": "server", "path": "/output/metrics", "method": "GET" },
         "status": { "mode": "server", "path": "/output/status", "method": "GET" }
       }
     }
@@ -30,7 +42,11 @@
     { "match": { "direction": "output", "transport": "http" }, "buffer": { "capacity": 2, "treatment": "drop_old" } }
   ],
   "channelOverrides": {
-    "vision": { "codec": { "decode": "passthrough" } }
+    "vision": { "codec": { "decode": "passthrough" } },
+    "metrics_in": { "codec": { "decode": "passthrough" } },
+    "video": { "codec": { "encode": "passthrough" } },
+    "metrics": { "codec": { "encode": "passthrough" } },
+    "status": { "codec": { "encode": "passthrough" } }
   },
   "config": {}
 }

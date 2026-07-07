@@ -52,6 +52,7 @@
     "packages": []
   },
   "distribution": {
-    "packages": []
+    "packages": [],
+    "packageScript": "scripts/package.sh"
   }
 }
