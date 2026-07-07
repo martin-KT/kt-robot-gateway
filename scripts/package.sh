@@ -2,6 +2,7 @@
 set -euo pipefail
 
 PACKAGE_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+REPO_ROOT=$(cd "$PACKAGE_ROOT/../.." && pwd)
 OUT=${1:-"$PACKAGE_ROOT/dist/video_gateway_glob"}
 BIN="$PACKAGE_ROOT/target/release/video_gateway_glob"
 RPATH='$ORIGIN/../lib'
@@ -11,6 +12,8 @@ need() { command -v "$1" >/dev/null 2>&1 || { echo "missing required tool: $1" >
 need ldd
 need readelf
 need patchelf
+source "$REPO_ROOT/scripts/env_womble_ffmpeg.sh"
+source "$REPO_ROOT/scripts/package_vendored_libs.sh"
 need python3
 
 action=(build --release --manifest-path "$PACKAGE_ROOT/Cargo.toml")
@@ -29,7 +32,7 @@ python3 -m json.tool "$OUT/config/gateway/runtime.json" >/dev/null
 is_core_system_lib() {
   case "$1" in
     linux-vdso.so.*|ld-linux*.so.*|ld-musl-*.so.*) return 0 ;;
-    libc.so.*|libm.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libresolv.so.*|libutil.so.*|libnsl.so.*|libanl.so.*) return 0 ;;
+    libc.so.*|libm.so.*|libmvec.so.*|libpthread.so.*|libdl.so.*|librt.so.*|libresolv.so.*|libutil.so.*|libnsl.so.*|libanl.so.*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -51,7 +54,7 @@ for _ in {1..8}; do
     [[ -n "$dep" ]] || continue
     copy_host_lib "$dep"
   done < <(
-    LD_LIBRARY_PATH="$OUT/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+    LD_LIBRARY_PATH="$OUT/lib:$WOMBLE/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
       ldd "$OUT/bin/video_gateway_glob" "$OUT/lib"/* 2>/dev/null \
       | awk '$2 == "=>" && $3 ~ /^\// { print $3 }' \
       | sort -u
@@ -59,6 +62,8 @@ for _ in {1..8}; do
   after=$(find "$OUT/lib" -maxdepth 1 -type f | wc -l)
   [[ "$after" == "$before" ]] && break
 done
+
+kt_assert_vendored_ffmpeg_in_package "$OUT"
 
 patchelf --set-rpath "$RPATH" "$OUT/bin/video_gateway_glob"
 for lib in "$OUT"/lib/*; do
