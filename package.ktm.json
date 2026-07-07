@@ -18,6 +18,16 @@
         "name": "metrics_in",
         "datatype": "[]kt/observability/node_metrics",
         "description": "Globbed node metrics samples from all live pipeline nodes"
+      },
+      {
+        "name": "locomotion",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Abstract locomotion command received over the gateway LAN command channel"
+      },
+      {
+        "name": "proprioception_in",
+        "datatype": "[]kt/proprioception/proprioception_sample",
+        "description": "Globbed robot proprioception samples to combine and mirror to Teleop over the gateway LAN"
       }
     ],
     "outputs": [
@@ -27,9 +37,34 @@
         "description": "Binary ElementArray<kt/vision/image_sample> containing latest compressed samples per discovered source"
       },
       {
+        "name": "video_lan",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/vision/image_sample> mirrored to the kt_lan wire channel named video"
+      },
+      {
         "name": "metrics",
         "datatype": "kt/common/element_array",
         "description": "Binary ElementArray<kt/observability/node_metrics> containing latest metrics per discovered node"
+      },
+      {
+        "name": "metrics_lan",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/observability/node_metrics> mirrored to the kt_lan wire channel named metrics"
+      },
+      {
+        "name": "locomotion_command",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Latest abstract locomotion command republished robot-locally for a base-specific ROS1 adapter node"
+      },
+      {
+        "name": "motor_command",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Latest Teleop MotorSample command republished robot-locally for joint/base motor consumers"
+      },
+      {
+        "name": "proprioception",
+        "datatype": "kt/proprioception/proprioception_sample",
+        "description": "Combined robot proprioception sample sent to Teleop over the gateway LAN"
       },
       {
         "name": "status",

@@ -2,14 +2,16 @@ use std::{
     collections::BTreeMap,
     env,
     path::{Path, PathBuf},
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use anyhow::{bail, Context, Result};
 use kt_common::MessageFrame;
 use kt_messages::{
     common::element_array::{self, ElementArrayItem},
+    motor::motor_sample,
     observability::node_metrics,
+    proprioception::proprioception_sample,
     vision::vision_sample,
 };
 use kt_node::RunOptions;
@@ -17,8 +19,15 @@ use serde::Serialize;
 
 const VISION: &str = "vision";
 const METRICS_IN: &str = "metrics_in";
+const PROPRIOCEPTION_IN: &str = "proprioception_in";
+const LOCOMOTION_IN: &str = "locomotion";
 const VIDEO: &str = "video";
+const VIDEO_LAN: &str = "video_lan";
 const METRICS: &str = "metrics";
+const METRICS_LAN: &str = "metrics_lan";
+const LOCOMOTION_COMMAND: &str = "locomotion_command";
+const MOTOR_COMMAND: &str = "motor_command";
+const PROPRIOCEPTION: &str = "proprioception";
 const STATUS: &str = "status";
 
 #[derive(Clone, Debug, Serialize)]
@@ -41,7 +50,9 @@ struct SourceState {
 
 struct Gateway {
     states: BTreeMap<String, SourceState>,
+    vision_samples: BTreeMap<String, Vec<u8>>,
     metric_samples: BTreeMap<String, Vec<u8>>,
+    proprioception_samples: BTreeMap<String, Vec<u8>>,
     stale_after: Duration,
     disconnected_after: Duration,
 }
@@ -50,7 +61,9 @@ impl Gateway {
     fn new() -> Result<Self> {
         Ok(Self {
             states: BTreeMap::new(),
+            vision_samples: BTreeMap::new(),
             metric_samples: BTreeMap::new(),
+            proprioception_samples: BTreeMap::new(),
             stale_after: Duration::from_millis(env_u64("KT_STALE_AFTER_MS", 1200)),
             disconnected_after: Duration::from_millis(env_u64("KT_DISCONNECTED_AFTER_MS", 3000)),
         })
@@ -58,8 +71,8 @@ impl Gateway {
 
     fn step(&mut self, ctx: &mut kt_node::AlgorithmContext) -> Result<()> {
         let now = Instant::now();
-        let mut latest_samples = BTreeMap::new();
 
+        let mut saw_vision_update = false;
         for sample in ctx.get(VISION, kt_node::GetMode::AllAvailable)?.samples()? {
             let stream_id = sample.source.as_str().to_string();
             validate_image_sample(&stream_id, sample.value.bytes.as_ref())?;
@@ -77,9 +90,12 @@ impl Gateway {
             }
             state.last_ok = Some(now);
             state.last_error = None;
-            latest_samples.insert(stream_id, sample.value.bytes.clone());
+            self.vision_samples
+                .insert(stream_id, sample.value.bytes.to_vec());
+            saw_vision_update = true;
         }
 
+        let mut saw_metrics_update = false;
         for sample in ctx
             .get(METRICS_IN, kt_node::GetMode::AllAvailable)?
             .samples()?
@@ -88,6 +104,28 @@ impl Gateway {
             validate_node_metrics_sample(&node_id, sample.value.bytes.as_ref())?;
             self.metric_samples
                 .insert(node_id, sample.value.bytes.to_vec());
+            saw_metrics_update = true;
+        }
+
+        let mut saw_proprioception_update = false;
+        for sample in ctx
+            .get(PROPRIOCEPTION_IN, kt_node::GetMode::AllAvailable)?
+            .samples()?
+        {
+            let source_id = sample.source.as_str().to_string();
+            validate_proprioception_sample(&source_id, sample.value.bytes.as_ref())?;
+            self.proprioception_samples
+                .insert(source_id, sample.value.bytes.to_vec());
+            saw_proprioception_update = true;
+        }
+
+        let mut latest_locomotion = None;
+        for sample in ctx
+            .get(LOCOMOTION_IN, kt_node::GetMode::AllAvailable)?
+            .singles()?
+        {
+            validate_motor_sample(sample.value.bytes.as_ref())?;
+            latest_locomotion = Some(sample.value.bytes.clone());
         }
 
         let statuses: Vec<_> = self
@@ -103,22 +141,44 @@ impl Gateway {
                 )
             })
             .collect();
-        let items = latest_samples
-            .into_iter()
-            .map(|(source_id, payload)| ElementArrayItem::new(source_id, payload))
-            .collect::<Result<Vec<_>>>()?;
-        let video = element_array::build(vision_sample::DATATYPE, items)?;
-        ctx.set(VIDEO, MessageFrame::new(video))?;
-        if !self.metric_samples.is_empty() {
+        if saw_vision_update && !self.vision_samples.is_empty() {
+            let items = self
+                .vision_samples
+                .iter()
+                .map(|(source_id, payload)| ElementArrayItem::new(source_id, payload.clone()))
+                .collect::<Result<Vec<_>>>()?;
+            let video = element_array::build(vision_sample::DATATYPE, items)?;
+            ctx.set(VIDEO, MessageFrame::new(video.clone()))?;
+            ctx.set(VIDEO_LAN, MessageFrame::new(video))?;
+        }
+        if saw_metrics_update && !self.metric_samples.is_empty() {
             let metric_items = self
                 .metric_samples
                 .iter()
                 .map(|(source_id, payload)| ElementArrayItem::new(source_id, payload.clone()))
                 .collect::<Result<Vec<_>>>()?;
             let metrics = element_array::build(node_metrics::DATATYPE, metric_items)?;
-            ctx.set(METRICS, MessageFrame::new(metrics))?;
+            ctx.set(METRICS, MessageFrame::new(metrics.clone()))?;
+            ctx.set(METRICS_LAN, MessageFrame::new(metrics))?;
         }
-        ctx.set(STATUS, MessageFrame::new(serde_json::to_vec(&statuses)?))?;
+        if saw_proprioception_update && !self.proprioception_samples.is_empty() {
+            let mut raw_joints = Vec::new();
+            for payload in self.proprioception_samples.values() {
+                collect_raw_joints(payload, &mut raw_joints)?;
+            }
+            if !raw_joints.is_empty() {
+                let proprioception =
+                    proprioception_sample::build_raw_joints(&raw_joints, unix_time_ns());
+                ctx.set(PROPRIOCEPTION, MessageFrame::new(proprioception))?;
+            }
+        }
+        if let Some(locomotion) = latest_locomotion {
+            ctx.set(LOCOMOTION_COMMAND, MessageFrame::new(locomotion.clone()))?;
+            ctx.set(MOTOR_COMMAND, MessageFrame::new(locomotion))?;
+        }
+        if saw_vision_update {
+            ctx.set(STATUS, MessageFrame::new(serde_json::to_vec(&statuses)?))?;
+        }
         Ok(())
     }
 }
@@ -137,6 +197,58 @@ fn validate_node_metrics_sample(node_id: &str, bytes: &[u8]) -> Result<()> {
     if sample.node_id().is_none() {
         anyhow::bail!("node '{node_id}' NodeMetricsSample had no node_id");
     }
+    Ok(())
+}
+
+fn validate_proprioception_sample(source_id: &str, bytes: &[u8]) -> Result<()> {
+    let sample = proprioception_sample::read(bytes).with_context(|| {
+        format!("source '{source_id}' did not provide a valid ProprioceptionSample")
+    })?;
+    if sample
+        .raw_joints()
+        .map(|joints| !joints.is_empty())
+        .unwrap_or(false)
+    {
+        return Ok(());
+    }
+    if sample
+        .effectors()
+        .map(|effectors| {
+            effectors.iter().any(|effector| {
+                effector
+                    .joint_array()
+                    .map(|joints| !joints.is_empty())
+                    .unwrap_or(false)
+            })
+        })
+        .unwrap_or(false)
+    {
+        return Ok(());
+    }
+    anyhow::bail!("source '{source_id}' ProprioceptionSample had no joints")
+}
+
+fn collect_raw_joints(bytes: &[u8], out: &mut Vec<proprioception_sample::RawJoint>) -> Result<()> {
+    let sample = proprioception_sample::read(bytes)?;
+    if let Some(joints) = sample.raw_joints() {
+        for joint in joints {
+            out.push(proprioception_sample::RawJoint::from_joint(&joint));
+        }
+    }
+    if let Some(effectors) = sample.effectors() {
+        for effector in effectors {
+            if let Some(joints) = effector.joint_array() {
+                for joint in joints {
+                    out.push(proprioception_sample::RawJoint::from_joint(&joint));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_motor_sample(bytes: &[u8]) -> Result<()> {
+    motor_sample::read(bytes).context("gateway locomotion command was not a valid MotorSample")?;
     Ok(())
 }
 
@@ -196,6 +308,13 @@ fn env_u64(name: &str, default: u64) -> u64 {
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(default)
+}
+
+fn unix_time_ns() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_nanos().min(u64::MAX as u128) as u64)
+        .unwrap_or(0)
 }
 fn parse_runtime_arg() -> Result<PathBuf> {
     let mut args = env::args().skip(1);
