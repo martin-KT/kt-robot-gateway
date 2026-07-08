@@ -21,7 +21,7 @@
           "service": "kt/observability/*/node_metrics",
           "wire": { "shape": "element" },
           "source": { "from": "glob_capture" },
-          "subscriberBufferSize": 2,
+          "subscriberBufferSize": 4,
           "maxSampleSize": 262144,
           "pollIntervalMs": 20,
           "discoveryIntervalMs": 1000
@@ -31,7 +31,7 @@
           "service": "kt/proprioception/*",
           "wire": { "shape": "element" },
           "source": { "from": "glob_capture" },
-          "subscriberBufferSize": 2,
+          "subscriberBufferSize": 4,
           "maxSampleSize": 1048576,
           "pollIntervalMs": 20,
           "discoveryIntervalMs": 1000
@@ -39,7 +39,7 @@
         "locomotion_command": {
           "mode": "server",
           "service": "kt/locomotion/command",
-          "subscriberBufferSize": 2,
+          "subscriberBufferSize": 4,
           "maxSampleSize": 16384,
           "publishDuplicates": true,
           "pollIntervalMs": 20
@@ -47,7 +47,7 @@
         "motor_command": {
           "mode": "server",
           "service": "kt/motor/command",
-          "subscriberBufferSize": 2,
+          "subscriberBufferSize": 4,
           "maxSampleSize": 16384,
           "publishDuplicates": true,
           "pollIntervalMs": 20
@@ -73,7 +73,7 @@
     }
   },
   "channelDefaults": [
-    { "match": { "direction": "input", "transport": "kt_shm" }, "buffer": { "capacity": 8, "treatment": "drop_old" } },
+    { "match": { "direction": "input", "transport": "kt_shm" }, "buffer": { "capacity": 4, "treatment": "drop_old" } },
     { "match": { "direction": "output", "transport": "http" }, "buffer": { "capacity": 4, "treatment": "drop_old" } }
   ],
   "channelOverrides": {
