@@ -59,6 +59,7 @@ for _ in {1..8}; do
       | awk '$2 == "=>" && $3 ~ /^\// { print $3 }' \
       | sort -u
   )
+  kt_copy_coherent_glib_family "$OUT" copy_host_lib
   after=$(find "$OUT/lib" -maxdepth 1 -type f | wc -l)
   [[ "$after" == "$before" ]] && break
 done
@@ -76,7 +77,8 @@ if grep -q "not found" "$OUT/ldd-with-vendored-libs.txt"; then
   echo "unresolved dependencies in packaged gateway binary" >&2
   exit 1
 fi
-readelf -d "$OUT/bin/video_gateway_glob" | grep -E 'RPATH|RUNPATH' >/dev/null
+readelf -d "$OUT/bin/video_gateway_glob" > "$OUT/readelf-dynamic.txt"
+grep -E 'RPATH|RUNPATH' "$OUT/readelf-dynamic.txt" >/dev/null
 
 tar -C "$(dirname "$OUT")" -czf "$OUT.tar.gz" "$(basename "$OUT")"
 (

@@ -11,7 +11,7 @@
           "service": "kt/video/*",
           "wire": { "shape": "element" },
           "source": { "from": "glob_capture" },
-          "subscriberBufferSize": 2,
+          "subscriberBufferSize": 4,
           "maxSampleSize": 16777216,
           "pollIntervalMs": 20,
           "discoveryIntervalMs": 1000
@@ -74,7 +74,7 @@
   },
   "channelDefaults": [
     { "match": { "direction": "input", "transport": "kt_shm" }, "buffer": { "capacity": 8, "treatment": "drop_old" } },
-    { "match": { "direction": "output", "transport": "http" }, "buffer": { "capacity": 2, "treatment": "drop_old" } }
+    { "match": { "direction": "output", "transport": "http" }, "buffer": { "capacity": 4, "treatment": "drop_old" } }
   ],
   "channelOverrides": {
     "vision": { "codec": { "decode": "passthrough" } },

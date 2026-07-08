@@ -72,7 +72,7 @@ impl Gateway {
     fn step(&mut self, ctx: &mut kt_node::AlgorithmContext) -> Result<()> {
         let now = Instant::now();
 
-        let mut saw_vision_update = false;
+        let mut vision_updates = BTreeMap::new();
         for sample in ctx.get(VISION, kt_node::GetMode::AllAvailable)?.samples()? {
             let stream_id = sample.source.as_str().to_string();
             validate_image_sample(&stream_id, sample.value.bytes.as_ref())?;
@@ -90,9 +90,10 @@ impl Gateway {
             }
             state.last_ok = Some(now);
             state.last_error = None;
+            let payload = sample.value.bytes.to_vec();
             self.vision_samples
-                .insert(stream_id, sample.value.bytes.to_vec());
-            saw_vision_update = true;
+                .insert(stream_id.clone(), payload.clone());
+            vision_updates.insert(stream_id, payload);
         }
 
         let mut saw_metrics_update = false;
@@ -141,9 +142,8 @@ impl Gateway {
                 )
             })
             .collect();
-        if saw_vision_update && !self.vision_samples.is_empty() {
-            let items = self
-                .vision_samples
+        if !vision_updates.is_empty() {
+            let items = vision_updates
                 .iter()
                 .map(|(source_id, payload)| ElementArrayItem::new(source_id, payload.clone()))
                 .collect::<Result<Vec<_>>>()?;
@@ -176,7 +176,7 @@ impl Gateway {
             ctx.set(LOCOMOTION_COMMAND, MessageFrame::new(locomotion.clone()))?;
             ctx.set(MOTOR_COMMAND, MessageFrame::new(locomotion))?;
         }
-        if saw_vision_update {
+        if !vision_updates.is_empty() {
             ctx.set(STATUS, MessageFrame::new(serde_json::to_vec(&statuses)?))?;
         }
         Ok(())
