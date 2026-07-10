@@ -1,0 +1,220 @@
+{
+  "schemaVersion": "4",
+  "id": "video_gateway_glob",
+  "package": "./package.ktm.json",
+  "execution": {
+    "algorithm": {
+      "mode": "fixed_rate",
+      "frequencyHz": 50
+    }
+  },
+  "transport": {
+    "kt_lan": {
+      "bind": {
+        "interface": "0.0.0.0",
+        "port": 47889
+      },
+      "routes": {
+        "video_lan": {
+          "mode": "server",
+          "wire": {
+            "channel": "video"
+          },
+          "pollIntervalMs": 20
+        },
+        "metrics_lan": {
+          "mode": "server",
+          "wire": {
+            "channel": "metrics"
+          },
+          "pollIntervalMs": 20
+        },
+        "proprioception": {
+          "mode": "server",
+          "wire": {
+            "channel": "proprioception"
+          },
+          "pollIntervalMs": 20
+        }
+      }
+    },
+    "http": {
+      "bind": {
+        "interface": "127.0.0.1",
+        "port": ${PORT}
+      },
+      "routes": {
+        "recording_control": {
+          "mode": "client",
+          "path": "/recording",
+          "method": "POST"
+        },
+        "recording_start": {
+          "mode": "client",
+          "path": "/recording/start",
+          "method": "POST"
+        },
+        "recording_stop": {
+          "mode": "client",
+          "path": "/recording/stop",
+          "method": "POST"
+        },
+        "recording_delete": {
+          "mode": "client",
+          "path": "/recording/delete",
+          "method": "POST"
+        },
+        "recording_status": {
+          "mode": "server",
+          "path": "/recording",
+          "method": "GET"
+        },
+        "recordings": {
+          "mode": "server",
+          "path": "/recordings",
+          "method": "GET"
+        },
+        "playback_control": {
+          "mode": "client",
+          "path": "/playback",
+          "method": "POST"
+        },
+        "playback_run": {
+          "mode": "client",
+          "path": "/playback/run",
+          "method": "POST"
+        },
+        "playback_stop": {
+          "mode": "client",
+          "path": "/playback/stop",
+          "method": "POST"
+        },
+        "playback_status": {
+          "mode": "server",
+          "path": "/playback",
+          "method": "GET"
+        },
+        "video": {
+          "mode": "server",
+          "path": "/output/video",
+          "method": "GET"
+        },
+        "metrics": {
+          "mode": "server",
+          "path": "/output/metrics",
+          "method": "GET"
+        },
+        "status": {
+          "mode": "server",
+          "path": "/output/status",
+          "method": "GET"
+        }
+      }
+    }
+  },
+  "channelDefaults": [
+    {
+      "match": {
+        "direction": "input",
+        "transport": "http"
+      },
+      "buffer": {
+        "capacity": 4,
+        "treatment": "drop_old"
+      }
+    },
+    {
+      "match": {
+        "direction": "output",
+        "transport": "http"
+      },
+      "buffer": {
+        "capacity": 4,
+        "treatment": "drop_old"
+      }
+    }
+  ],
+  "channelOverrides": {
+    "video": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "video_lan": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "metrics": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "metrics_lan": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "proprioception": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "status": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "recording_control": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "recording_start": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "recording_stop": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "recording_delete": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "recording_status": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "recordings": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "playback_control": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "playback_run": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "playback_stop": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "playback_status": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    }
+  },
+  "config": {}
+}

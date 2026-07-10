@@ -1336,12 +1336,16 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "base64",
+ "bytes",
+ "flatbuffers",
  "kt_common",
  "kt_messages",
  "kt_node",
+ "kt_transport",
  "serde",
  "serde_json",
  "tokio",
+ "tracing",
  "tracing-subscriber",
 ]
 

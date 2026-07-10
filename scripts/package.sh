@@ -27,7 +27,11 @@ mkdir -p "$OUT/bin" "$OUT/lib" "$OUT/config/gateway" "$OUT/logs" "$OUT/run"
 cp "$BIN" "$OUT/bin/"
 cp "$PACKAGE_ROOT/package.ktm.json" "$OUT/config/gateway/package.ktm.json"
 sed "s/\${PORT}/$PORT/g" "$PACKAGE_ROOT/runtime.template.json" > "$OUT/config/gateway/runtime.json"
+sed "s/\${PORT}/$PORT/g" "$PACKAGE_ROOT/runtime.live.template.json" > "$OUT/config/gateway/runtime.live.json"
+sed "s/\${PORT}/$PORT/g" "$PACKAGE_ROOT/runtime.playback.template.json" > "$OUT/config/gateway/runtime.playback.json"
 python3 -m json.tool "$OUT/config/gateway/runtime.json" >/dev/null
+python3 -m json.tool "$OUT/config/gateway/runtime.live.json" >/dev/null
+python3 -m json.tool "$OUT/config/gateway/runtime.playback.json" >/dev/null
 
 is_core_system_lib() {
   case "$1" in

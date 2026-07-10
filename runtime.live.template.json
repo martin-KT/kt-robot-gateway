@@ -1,0 +1,326 @@
+{
+  "schemaVersion": "4",
+  "id": "video_gateway_glob",
+  "package": "./package.ktm.json",
+  "execution": {
+    "algorithm": {
+      "mode": "fixed_rate",
+      "frequencyHz": 50
+    }
+  },
+  "transport": {
+    "kt_shm": {
+      "routes": {
+        "vision": {
+          "mode": "client",
+          "service": "kt/video/*",
+          "wire": {
+            "shape": "element"
+          },
+          "source": {
+            "from": "glob_capture"
+          },
+          "subscriberBufferSize": 4,
+          "maxSampleSize": 16777216,
+          "pollIntervalMs": 20,
+          "discoveryIntervalMs": 1000
+        },
+        "metrics_in": {
+          "mode": "client",
+          "service": "kt/observability/*/node_metrics",
+          "wire": {
+            "shape": "element"
+          },
+          "source": {
+            "from": "glob_capture"
+          },
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 262144,
+          "pollIntervalMs": 20,
+          "discoveryIntervalMs": 1000
+        },
+        "proprioception_in": {
+          "mode": "client",
+          "service": "kt/proprioception/*",
+          "wire": {
+            "shape": "element"
+          },
+          "source": {
+            "from": "glob_capture"
+          },
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 1048576,
+          "pollIntervalMs": 20,
+          "discoveryIntervalMs": 1000
+        },
+        "locomotion_command": {
+          "mode": "server",
+          "service": "kt/locomotion/command",
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 16384,
+          "publishDuplicates": true,
+          "pollIntervalMs": 20
+        },
+        "motor_command": {
+          "mode": "server",
+          "service": "kt/motor/command",
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 16384,
+          "publishDuplicates": true,
+          "pollIntervalMs": 20
+        }
+      }
+    },
+    "kt_lan": {
+      "bind": {
+        "interface": "0.0.0.0",
+        "port": 47889
+      },
+      "routes": {
+        "video_lan": {
+          "mode": "server",
+          "wire": {
+            "channel": "video"
+          },
+          "pollIntervalMs": 20
+        },
+        "metrics_lan": {
+          "mode": "server",
+          "wire": {
+            "channel": "metrics"
+          },
+          "pollIntervalMs": 20
+        },
+        "proprioception": {
+          "mode": "server",
+          "wire": {
+            "channel": "proprioception"
+          },
+          "pollIntervalMs": 20
+        },
+        "locomotion": {
+          "mode": "server",
+          "pollIntervalMs": 20
+        }
+      }
+    },
+    "http": {
+      "bind": {
+        "interface": "0.0.0.0",
+        "port": ${PORT}
+      },
+      "routes": {
+        "recording_control": {
+          "mode": "client",
+          "path": "/recording",
+          "method": "POST"
+        },
+        "recording_start": {
+          "mode": "client",
+          "path": "/recording/start",
+          "method": "POST"
+        },
+        "recording_stop": {
+          "mode": "client",
+          "path": "/recording/stop",
+          "method": "POST"
+        },
+        "recording_delete": {
+          "mode": "client",
+          "path": "/recording/delete",
+          "method": "POST"
+        },
+        "recording_status": {
+          "mode": "server",
+          "path": "/recording",
+          "method": "GET"
+        },
+        "recordings": {
+          "mode": "server",
+          "path": "/recordings",
+          "method": "GET"
+        },
+        "playback_control": {
+          "mode": "client",
+          "path": "/playback",
+          "method": "POST"
+        },
+        "playback_run": {
+          "mode": "client",
+          "path": "/playback/run",
+          "method": "POST"
+        },
+        "playback_stop": {
+          "mode": "client",
+          "path": "/playback/stop",
+          "method": "POST"
+        },
+        "playback_status": {
+          "mode": "server",
+          "path": "/playback",
+          "method": "GET"
+        },
+        "video": {
+          "mode": "server",
+          "path": "/output/video",
+          "method": "GET"
+        },
+        "metrics": {
+          "mode": "server",
+          "path": "/output/metrics",
+          "method": "GET"
+        },
+        "status": {
+          "mode": "server",
+          "path": "/output/status",
+          "method": "GET"
+        }
+      }
+    }
+  },
+  "channelDefaults": [
+    {
+      "match": {
+        "direction": "input",
+        "transport": "kt_shm"
+      },
+      "buffer": {
+        "capacity": 4,
+        "treatment": "drop_old"
+      }
+    },
+    {
+      "match": {
+        "direction": "input",
+        "transport": "http"
+      },
+      "buffer": {
+        "capacity": 4,
+        "treatment": "drop_old"
+      }
+    },
+    {
+      "match": {
+        "direction": "output",
+        "transport": "http"
+      },
+      "buffer": {
+        "capacity": 4,
+        "treatment": "drop_old"
+      }
+    }
+  ],
+  "channelOverrides": {
+    "vision": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "metrics_in": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "proprioception_in": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "locomotion": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "video": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "video_lan": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "metrics": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "metrics_lan": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "locomotion_command": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "motor_command": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "proprioception": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "status": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "recording_control": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "recording_start": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "recording_stop": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "recording_delete": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "recording_status": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "recordings": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "playback_control": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "playback_run": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "playback_stop": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "playback_status": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    }
+  },
+  "config": {}
+}
