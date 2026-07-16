@@ -1,0 +1,10 @@
+namespace bow.data;
+table Vector3 { x:float; y:float; z:float; }
+table Transform { position:Vector3; euler_angles:Vector3; link_name:string; part:string; }
+enum EnvironmentSensorType : byte { Temperature = 0, Pressure = 1, Humidity = 2 }
+table Environment { source:string; sensor_type:EnvironmentSensorType = Temperature; value:float; transform:Transform; }
+enum SupplyStatus : byte { Unknown = 0, Charging = 1, Discharging = 2, Not_Charging = 3, Complete = 4 }
+table Battery { voltage:float; current:float; charge:float; percentage:float; present:bool; supply_status:SupplyStatus = Unknown; }
+table InteroceptionSample { env:[Environment]; battery:Battery; error:[string]; }
+root_type InteroceptionSample;
+file_identifier "INTR";

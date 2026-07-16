@@ -2,8 +2,7 @@ pub mod recording;
 
 use std::{
     collections::BTreeMap,
-    env,
-    fs,
+    env, fs,
     path::{Path, PathBuf},
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -57,7 +56,7 @@ impl GatewayMode {
         match value.trim().to_ascii_lowercase().as_str() {
             "live" => Ok(Self::Live),
             "playback" => Ok(Self::Playback),
-            other => bail!("unsupported gateway mode '{other}'; expected live or playback"),
+            other => bail!("unsupported robot driver mode '{other}'; expected live or playback"),
         }
     }
 
@@ -122,7 +121,12 @@ enum PlaybackTiming {
 
 impl PlaybackTiming {
     fn parse(value: Option<&str>) -> Result<Self> {
-        match value.unwrap_or("realtime").trim().to_ascii_lowercase().as_str() {
+        match value
+            .unwrap_or("realtime")
+            .trim()
+            .to_ascii_lowercase()
+            .as_str()
+        {
             "realtime" => Ok(Self::Realtime),
             "fast" => Ok(Self::Fast),
             other => bail!("unsupported playback timing '{other}'; expected realtime or fast"),
@@ -408,8 +412,8 @@ impl Gateway {
     }
 
     fn handle_recording_control(&mut self, payload: &[u8]) -> Result<()> {
-        let request: RecordingControlRequest = parse_json_or_default(payload)
-            .context("recording control payload must be JSON")?;
+        let request: RecordingControlRequest =
+            parse_json_or_default(payload).context("recording control payload must be JSON")?;
         let action = request.action.as_deref().map(str::to_ascii_lowercase);
         let wants_enabled = match (request.enabled, action.as_deref()) {
             (Some(value), _) => Some(value),
@@ -431,8 +435,8 @@ impl Gateway {
     }
 
     fn handle_recording_start(&mut self, payload: &[u8]) -> Result<()> {
-        let mut request: RecordingControlRequest = parse_json_or_default(payload)
-            .context("recording start payload must be JSON")?;
+        let mut request: RecordingControlRequest =
+            parse_json_or_default(payload).context("recording start payload must be JSON")?;
         request.enabled = Some(true);
         self.start_recording(request)
     }
@@ -480,9 +484,13 @@ impl Gateway {
     }
 
     fn handle_playback_control(&mut self, payload: &[u8]) -> Result<()> {
-        let request: PlaybackControlRequest = parse_json_or_default(payload)
-            .context("playback control payload must be JSON")?;
-        let action = request.action.as_deref().unwrap_or("run").to_ascii_lowercase();
+        let request: PlaybackControlRequest =
+            parse_json_or_default(payload).context("playback control payload must be JSON")?;
+        let action = request
+            .action
+            .as_deref()
+            .unwrap_or("run")
+            .to_ascii_lowercase();
         match action.as_str() {
             "run" | "start" | "play" => self.start_playback(request),
             "stop" | "pause" => {
@@ -494,8 +502,8 @@ impl Gateway {
     }
 
     fn handle_playback_run(&mut self, payload: &[u8]) -> Result<()> {
-        let mut request: PlaybackControlRequest = serde_json::from_slice(payload)
-            .context("playback run payload must be JSON")?;
+        let mut request: PlaybackControlRequest =
+            serde_json::from_slice(payload).context("playback run payload must be JSON")?;
         request.action = Some("run".to_string());
         self.start_playback(request)
     }
@@ -515,7 +523,7 @@ impl Gateway {
     fn start_recording(&mut self, request: RecordingControlRequest) -> Result<()> {
         self.ensure_live_mode("start recording")?;
         if self.recorder.is_some() {
-            bail!("gateway recording is already enabled");
+            bail!("robot driver recording is already enabled");
         }
         let started_unix_ns = unix_time_ns();
         let duration_seconds = request.duration_seconds.or(request.duration_secs);
@@ -553,7 +561,7 @@ impl Gateway {
             metadata = %metadata_path.display(),
             payloads = %payload_path.display(),
             duration_seconds,
-            "gateway recording enabled"
+            "robot driver recording enabled"
         );
         self.last_recording_error = None;
         self.recording_session = Some(RecordingSession {
@@ -573,7 +581,7 @@ impl Gateway {
             tracing::info!(
                 dir = %session.output_dir.display(),
                 reason,
-                "gateway recording disabled"
+                "robot driver recording disabled"
             );
             self.last_completed_recording_dir = Some(session.output_dir);
         }
@@ -618,7 +626,7 @@ impl Gateway {
             tracing::warn!(
                 root = %self.recording_root.display(),
                 error = ?err,
-                "failed to list gateway recordings"
+                "failed to list robot driver recordings"
             );
             Vec::new()
         });
@@ -646,7 +654,7 @@ impl Gateway {
 
     fn stop_playback(&mut self, reason: &str) {
         if let Some(session) = self.playback_session.take() {
-            tracing::info!(recording_id = %session.recording_id, reason, "gateway playback stopped");
+            tracing::info!(recording_id = %session.recording_id, reason, "robot driver playback stopped");
         }
     }
 
@@ -691,14 +699,20 @@ impl Gateway {
 
     fn ensure_live_mode(&self, action: &str) -> Result<()> {
         if self.mode != GatewayMode::Live {
-            bail!("cannot {action} while gateway mode is '{}'", self.mode.as_str());
+            bail!(
+                "cannot {action} while robot driver mode is '{}'",
+                self.mode.as_str()
+            );
         }
         Ok(())
     }
 
     fn ensure_playback_mode(&self, action: &str) -> Result<()> {
         if self.mode != GatewayMode::Playback {
-            bail!("cannot {action} while gateway mode is '{}'", self.mode.as_str());
+            bail!(
+                "cannot {action} while robot driver mode is '{}'",
+                self.mode.as_str()
+            );
         }
         Ok(())
     }
@@ -745,11 +759,7 @@ impl Gateway {
     fn handle_proprioception_sample(&mut self, sample: SourceSample<MessageFrame>) -> Result<()> {
         let source_id = sample.source.as_str().to_string();
         validate_proprioception_sample(&source_id, sample.value.bytes.as_ref())?;
-        self.record_source_sample(
-            PROPRIOCEPTION_IN,
-            proprioception_sample::DATATYPE,
-            &sample,
-        )?;
+        self.record_source_sample(PROPRIOCEPTION_IN, proprioception_sample::DATATYPE, &sample)?;
         self.proprioception_samples
             .insert(source_id, sample.value.bytes.to_vec());
         Ok(())
@@ -782,11 +792,11 @@ impl Gateway {
                     datatype,
                     source = %sample.source,
                     error = ?err,
-                    "gateway recording failed"
+                    "robot driver recording failed"
                 );
                 return Err(err).with_context(|| {
                     format!(
-                        "record gateway sample channel='{channel}' source='{}' datatype='{datatype}'",
+                        "record robot driver sample channel='{channel}' source='{}' datatype='{datatype}'",
                         sample.source
                     )
                 });
@@ -815,11 +825,11 @@ impl Gateway {
                     datatype,
                     source = source_id,
                     error = ?err,
-                    "gateway recording failed"
+                    "robot driver recording failed"
                 );
                 return Err(err).with_context(|| {
                     format!(
-                        "record gateway sample channel='{channel}' source='{source_id}' datatype='{datatype}'"
+                        "record robot driver sample channel='{channel}' source='{source_id}' datatype='{datatype}'"
                     )
                 });
             }
@@ -885,7 +895,12 @@ fn list_recordings(root: &Path) -> Result<Vec<RecordingSummary>> {
             continue;
         }
         let sample_count = fs::read_to_string(&metadata_path)
-            .map(|contents| contents.lines().filter(|line| !line.trim().is_empty()).count())
+            .map(|contents| {
+                contents
+                    .lines()
+                    .filter(|line| !line.trim().is_empty())
+                    .count()
+            })
             .unwrap_or(0);
         let payload_bytes = fs::metadata(&payload_path)
             .map(|metadata| metadata.len())
@@ -958,7 +973,11 @@ fn playback_settings_from_request(request: &PlaybackControlRequest) -> Result<Pl
     let channels = match request.channels.as_ref() {
         Some(channels) if !channels.is_empty() => channels.clone(),
         Some(_) => bail!("playback channels must not be empty"),
-        None => vec![VISION.to_string(), PROPRIOCEPTION_IN.to_string(), METRICS_IN.to_string()],
+        None => vec![
+            VISION.to_string(),
+            PROPRIOCEPTION_IN.to_string(),
+            METRICS_IN.to_string(),
+        ],
     };
     for channel in &channels {
         match channel.as_str() {
@@ -1051,7 +1070,8 @@ fn collect_raw_joints(bytes: &[u8], out: &mut Vec<proprioception_sample::RawJoin
 }
 
 fn validate_motor_sample(bytes: &[u8]) -> Result<()> {
-    motor_sample::read(bytes).context("gateway locomotion command was not a valid MotorSample")?;
+    motor_sample::read(bytes)
+        .context("robot driver locomotion command was not a valid MotorSample")?;
     Ok(())
 }
 
@@ -1144,7 +1164,8 @@ fn parse_args() -> Result<GatewayCli> {
                 ))
             }
             "--mode" => {
-                mode = GatewayMode::parse(&args.next().context("--mode requires live or playback")?)?
+                mode =
+                    GatewayMode::parse(&args.next().context("--mode requires live or playback")?)?
             }
             other => bail!("unknown argument: {other}"),
         }
@@ -1174,14 +1195,10 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        env::temp_dir().join(format!("video-gateway-goal5-{name}-{nonce}"))
+        env::temp_dir().join(format!("robot-driver-test-{name}-{nonce}"))
     }
 
-    fn source_sample(
-        source: &str,
-        payload: Bytes,
-        meta: SourceMeta,
-    ) -> SourceSample<MessageFrame> {
+    fn source_sample(source: &str, payload: Bytes, meta: SourceMeta) -> SourceSample<MessageFrame> {
         SourceSample {
             source: SourceId::new(source).unwrap(),
             value: MessageFrame::new(payload),
@@ -1302,7 +1319,8 @@ mod tests {
     fn enabled_recording_captures_all_raw_pre_aggregation_inputs() {
         let dir = temp_dir("enabled");
         let recorder = Recorder::open(&dir).unwrap();
-        let mut gateway = Gateway::new_with_recorder(GatewayMode::Live, dir.clone(), Some(recorder)).unwrap();
+        let mut gateway =
+            Gateway::new_with_recorder(GatewayMode::Live, dir.clone(), Some(recorder)).unwrap();
         let mut vision_updates = BTreeMap::new();
 
         gateway
@@ -1382,7 +1400,8 @@ mod tests {
     #[test]
     fn recording_control_starts_and_stops_runtime_recorder() {
         let root = temp_dir("control-root");
-        let mut gateway = Gateway::new_with_recorder(GatewayMode::Live, root.clone(), None).unwrap();
+        let mut gateway =
+            Gateway::new_with_recorder(GatewayMode::Live, root.clone(), None).unwrap();
 
         gateway
             .handle_recording_start(br#"{"label":"neuracore test"}"#)
@@ -1414,7 +1433,8 @@ mod tests {
     fn recording_catalog_lists_and_delete_removes_completed_recordings() {
         let root = temp_dir("catalog-root");
         let dir = create_fake_recording(&root, "recording-test");
-        let mut gateway = Gateway::new_with_recorder(GatewayMode::Live, root.clone(), None).unwrap();
+        let mut gateway =
+            Gateway::new_with_recorder(GatewayMode::Live, root.clone(), None).unwrap();
 
         let catalog = gateway.recording_catalog();
         assert_eq!(catalog.recordings.len(), 1);
@@ -1485,7 +1505,8 @@ mod tests {
     fn bad_sample_validation_is_not_masked_by_recorder() {
         let dir = temp_dir("bad-validation");
         let recorder = Recorder::open(&dir).unwrap();
-        let mut gateway = Gateway::new_with_recorder(GatewayMode::Live, dir.clone(), Some(recorder)).unwrap();
+        let mut gateway =
+            Gateway::new_with_recorder(GatewayMode::Live, dir.clone(), Some(recorder)).unwrap();
         let mut vision_updates = BTreeMap::new();
 
         let err = gateway

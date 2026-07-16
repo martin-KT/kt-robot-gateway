@@ -1,7 +1,7 @@
-//! Append-only gateway recording core.
+//! Append-only robot driver recording core.
 //!
-//! Recording is runtime-controlled by the gateway HTTP recording endpoint. The default recording
-//! root is `gateway-recordings` and can be overridden with `KT_GATEWAY_RECORDING_DIR`. A recorder
+//! Recording is runtime-controlled by the robot driver HTTP recording endpoint. The default recording
+//! root is `robot-driver-recordings` and can be overridden with `KT_ROBOT_DRIVER_RECORDING_DIR`. A recorder
 //! appends raw payload bytes to `payloads.bin` and writes one inspectable JSON object per sample to
 //! `metadata.jsonl`. Each metadata row points at a byte offset/length inside the payload store and
 //! carries source/local timing metadata for later alignment.
@@ -36,9 +36,9 @@ pub struct RecorderConfig {
 impl RecorderConfig {
     pub fn from_env() -> Self {
         Self {
-            output_dir: env::var_os("KT_GATEWAY_RECORDING_DIR")
+            output_dir: env::var_os("KT_ROBOT_DRIVER_RECORDING_DIR")
                 .map(PathBuf::from)
-                .unwrap_or_else(|| PathBuf::from("gateway-recordings")),
+                .unwrap_or_else(|| PathBuf::from("robot-driver-recordings")),
         }
     }
 }
@@ -221,14 +221,20 @@ fn next_record_id(metadata_path: &Path) -> Result<u64> {
     let Ok(contents) = fs::read_to_string(metadata_path) else {
         return Ok(0);
     };
-    let count = contents.lines().filter(|line| !line.trim().is_empty()).count();
+    let count = contents
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .count();
     Ok(count.min(u64::MAX as usize) as u64)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, time::{SystemTime, UNIX_EPOCH}};
+    use std::{
+        fs,
+        time::{SystemTime, UNIX_EPOCH},
+    };
 
     use bytes::Bytes;
     use kt_messages::{
@@ -246,7 +252,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        env::temp_dir().join(format!("video-gateway-recording-{test_name}-{nonce}"))
+        env::temp_dir().join(format!("robot-driver-recording-{test_name}-{nonce}"))
     }
 
     fn source_sample(source: &str, payload: Bytes, meta: SourceMeta) -> SourceSample<MessageFrame> {
@@ -446,8 +452,14 @@ mod tests {
         assert_eq!(row_b.payload_offset, 3);
         assert_eq!(row_b.payload_len, 5);
         let payloads = fs::read(dir.join(DEFAULT_PAYLOAD_FILE)).unwrap();
-        assert_eq!(&payloads[row_a.payload_offset as usize..][..row_a.payload_len as usize], b"abc");
-        assert_eq!(&payloads[row_b.payload_offset as usize..][..row_b.payload_len as usize], b"defgh");
+        assert_eq!(
+            &payloads[row_a.payload_offset as usize..][..row_a.payload_len as usize],
+            b"abc"
+        );
+        assert_eq!(
+            &payloads[row_b.payload_offset as usize..][..row_b.payload_len as usize],
+            b"defgh"
+        );
     }
 
     #[test]
@@ -458,11 +470,7 @@ mod tests {
             .record_sample(
                 "vision",
                 vision_sample::DATATYPE,
-                &source_sample(
-                    "camera",
-                    Bytes::from_static(b"bad"),
-                    SourceMeta::default(),
-                ),
+                &source_sample("camera", Bytes::from_static(b"bad"), SourceMeta::default()),
             )
             .unwrap_err();
 

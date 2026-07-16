@@ -1,0 +1,18 @@
+namespace bow.data;
+table Vector3 { x:float; y:float; z:float; }
+table Transform { position:Vector3; euler_angles:Vector3; link_name:string; part:string; }
+enum Action : byte { GOTO = 0, TOUCH = 1, POINT = 2, LOOK_AT = 3, GRASP = 4 }
+enum Controller : byte { POSITION_CONTROLLER = 0, VELOCITY_CONTROLLER = 1, TORQUE_CONTROLLER = 2 }
+enum ObjectiveStatus : byte { NO_OBJECTIVE = 0, PLANNING = 1, IN_PROGRESS = 2, COLLISION_ERROR = 3, ERROR = 4, WARNING = 5, FINISHED = 6 }
+enum JointType : byte { FIXED = 0, LINEAR_PRISMATIC = 1, REVOLUTE = 2, CONTINUOUS = 3 }
+enum BodyPartType : byte { ROOT = 0, LIMB = 1, GRIPPER = 2, EFFECTOR = 3 }
+table Point { x:float; y:float; z:float; }
+table OctreeNode { effector_link:string; root_link:string; center:Point; min_x:float; max_x:float; min_y:float; max_y:float; min_z:float; max_z:float; children:[OctreeNode]; leaf:bool; depth:int; max_depth:int; reachable:bool; valid_octree:bool; }
+table Joint { name:string; joint_type:JointType = FIXED; position:float; velocity:float; acceleration:float; torque:float; min:float; max:float; default_value:float; temperature:float; healthy:bool = true; mimic:bool; max_velocity:float; max_acceleration:float; max_torque:float; }
+table Object { name:string; radius:float; transform:Transform; }
+table ObjectiveFeedback { status:ObjectiveStatus = NO_OBJECTIVE; control_type:Controller = POSITION_CONTROLLER; target_transform:Transform; current_transform:Transform; euclidean_error:float; position_error:Vector3; orientation_error:Vector3; error_description:string; }
+table Effector { effector_link_name:string; end_transform:Transform; root_transform:Transform; reach:float; joint_array:[Joint]; available_actions:[Action]; workspace:OctreeNode; objectives:[ObjectiveFeedback]; is_controllable:bool; body_part_type:BodyPartType = EFFECTOR; }
+table BodyPart { name:string; body_part_type:BodyPartType = ROOT; root_link:string; effectors:[Effector]; parent:string; }
+table ProprioceptionSample { parts:[BodyPart]; effectors:[Effector]; objects:[Object]; raw_joints:[Joint]; workspace_byte_array:[ubyte]; emitted_unix_ns:ulong; }
+root_type ProprioceptionSample;
+file_identifier "PROP";

@@ -1,0 +1,8 @@
+namespace bow.data;
+table Vector3 { x:float; y:float; z:float; }
+table Transform { position:Vector3; euler_angles:Vector3; link_name:string; part:string; }
+enum TactileType : byte { UNDEFINED = 0, PRESSURE = 1, BUMPER = 2, FORCE = 3, TORQUE = 4 }
+table TactileSample { source:string; tactile_type:TactileType = UNDEFINED; pressure:float; bumper:bool; force:Vector3; torque:Vector3; transform:Transform; new_data_flag:bool = true; }
+table TactileSamples { samples:[TactileSample]; }
+root_type TactileSample;
+file_identifier "TACT";

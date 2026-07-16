@@ -1,0 +1,7 @@
+namespace bow.data;
+table Vector3 { x:float; y:float; z:float; }
+table Transform { position:Vector3; euler_angles:Vector3; link_name:string; part:string; }
+table ByteArray { data:[ubyte]; }
+table BlobSample { bytes_array:[ByteArray]; int_array:[long]; float_array:[float]; text:string; transform:Transform; }
+root_type BlobSample;
+file_identifier "BLOB";

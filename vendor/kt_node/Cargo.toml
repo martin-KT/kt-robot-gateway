@@ -1,0 +1,20 @@
+[package]
+name = "kt_node"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+bytes.workspace = true
+http.workspace = true
+kt_codecs = { version = "=0.1.0", path = "../kt_codecs" }
+kt_common = { version = "=0.1.0", path = "../kt_common" }
+kt_messages = { version = "=0.1.0", path = "../kt_messages" }
+kt_transport = { version = "=0.1.0", path = "../kt_transport" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true

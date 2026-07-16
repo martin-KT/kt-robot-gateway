@@ -1,0 +1,4 @@
+namespace bow.data;
+table Int64Array { data:[long]; }
+root_type Int64Array;
+file_identifier "I64A";

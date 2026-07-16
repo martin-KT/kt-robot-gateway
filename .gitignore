@@ -1,0 +1,13 @@
+/target/
+/.tools/
+/dist/
+/robot-driver-recordings/
+/runtime.json
+/runtime.live.json
+/runtime.playback.json
+*.log
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/

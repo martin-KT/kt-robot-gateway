@@ -1,8 +1,8 @@
 {
   "schemaVersion": "4",
   "metadata": {
-    "name": "video_gateway_glob",
-    "description": "Transport-neutral video gateway with logical multi-source vision input.",
+    "name": "robot_driver",
+    "description": "Transport-neutral video robot driver with logical multi-source vision input.",
     "version": "0.1.0",
     "author": "Kinematic Trees Team",
     "packageType": "local"
@@ -22,47 +22,47 @@
       {
         "name": "locomotion",
         "datatype": "kt/motor/motor_sample",
-        "description": "Abstract locomotion command received over the gateway LAN command channel"
+        "description": "Abstract locomotion command received over the robot driver LAN command channel"
       },
       {
         "name": "proprioception_in",
         "datatype": "[]kt/proprioception/proprioception_sample",
-        "description": "Globbed robot proprioception samples to combine and mirror to Teleop over the gateway LAN"
+        "description": "Globbed robot proprioception samples to combine and mirror to Teleop over the robot driver LAN"
       },
       {
         "name": "recording_control",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON control request for enabling, disabling, or querying gateway recording"
+        "description": "JSON control request for enabling, disabling, or querying robot driver recording"
       },
       {
         "name": "recording_start",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON request to start gateway recording"
+        "description": "JSON request to start robot driver recording"
       },
       {
         "name": "recording_stop",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON request to stop gateway recording"
+        "description": "JSON request to stop robot driver recording"
       },
       {
         "name": "recording_delete",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON request to delete a completed gateway recording by id"
+        "description": "JSON request to delete a completed robot driver recording by id"
       },
       {
         "name": "playback_control",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON request to run or stop a named gateway recording in playback mode"
+        "description": "JSON request to run or stop a named robot driver recording in playback mode"
       },
       {
         "name": "playback_run",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON request to run a named gateway recording in playback mode"
+        "description": "JSON request to run a named robot driver recording in playback mode"
       },
       {
         "name": "playback_stop",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON request to stop gateway playback"
+        "description": "JSON request to stop robot driver playback"
       }
     ],
     "outputs": [
@@ -99,7 +99,7 @@
       {
         "name": "proprioception",
         "datatype": "kt/proprioception/proprioception_sample",
-        "description": "Combined robot proprioception sample sent to Teleop over the gateway LAN"
+        "description": "Combined robot proprioception sample sent to Teleop over the robot driver LAN"
       },
       {
         "name": "status",
@@ -109,17 +109,17 @@
       {
         "name": "recording_status",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON gateway recording status"
+        "description": "JSON robot driver recording status"
       },
       {
         "name": "recordings",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON list of completed gateway recordings"
+        "description": "JSON list of completed robot driver recordings"
       },
       {
         "name": "playback_status",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON gateway playback status"
+        "description": "JSON robot driver playback status"
       }
     ]
   },

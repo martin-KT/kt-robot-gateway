@@ -1,19 +1,49 @@
 [package]
-name = "video_gateway_glob"
+name = "robot_driver"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
 publish = false
 
 [workspace]
+members = [
+    "vendor/kt_common",
+    "vendor/kt_messages",
+    "vendor/kt_codecs",
+    "vendor/kt_transport",
+    "vendor/kt_node",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+authors = ["Kinematic Trees Team"]
+license = "MIT"
+
+[workspace.dependencies]
+anyhow = "1"
+async-trait = "0.1"
+axum = "0.7"
+bytes = "1"
+flatbuffers = "24.12.23"
+http = "1"
+iceoryx2 = "=0.8.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
+tower-http = { version = "0.5", features = ["trace"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 
 [dependencies]
 anyhow = "1"
-base64 = "0.22"
 bytes = "1"
-kt_common = { path = "../../crates/kt_common" }
-kt_messages = { path = "../../crates/kt_messages" }
-kt_node = { path = "../../crates/kt_node" }
-kt_transport = { path = "../../crates/kt_transport" }
+kt_common = { version = "=0.1.0", path = "vendor/kt_common" }
+kt_messages = { version = "=0.1.0", path = "vendor/kt_messages" }
+kt_node = { version = "=0.1.0", path = "vendor/kt_node" }
+kt_transport = { version = "=0.1.0", path = "vendor/kt_transport" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }

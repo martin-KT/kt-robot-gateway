@@ -90,12 +90,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "base64"
-version = "0.22.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
-
-[[package]]
 name = "bindgen"
 version = "0.72.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -688,7 +682,6 @@ dependencies = [
  "kt_common",
  "kt_messages",
  "kt_transport",
- "lossyq",
  "serde",
  "serde_json",
  "tokio",
@@ -742,12 +735,6 @@ name = "log"
 version = "0.4.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0ceec5bc11778974d1bcb055b18002eba7f4b3518b6a0081b3af5f21666da9ad"
-
-[[package]]
-name = "lossyq"
-version = "0.1.19"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7a02d3cce8256ae4dcc9eddf91e2bd79055bc3ccdefbd0b30fa948155c61116c"
 
 [[package]]
 name = "matchers"
@@ -914,6 +901,24 @@ name = "regex-syntax"
 version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+
+[[package]]
+name = "robot_driver"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "bytes",
+ "flatbuffers",
+ "kt_common",
+ "kt_messages",
+ "kt_node",
+ "kt_transport",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
 
 [[package]]
 name = "rustc-hash"
@@ -1329,25 +1334,6 @@ name = "vcpkg"
 version = "0.2.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
-
-[[package]]
-name = "video_gateway_glob"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "base64",
- "bytes",
- "flatbuffers",
- "kt_common",
- "kt_messages",
- "kt_node",
- "kt_transport",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
 
 [[package]]
 name = "wasi"

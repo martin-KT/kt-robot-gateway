@@ -1,0 +1,46 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install system build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang curl file libavcodec-dev libavutil-dev libclang-dev libswscale-dev pkg-config unzip
+      - name: Install checksum-pinned flatc
+        run: |
+          scripts/install-flatc.sh
+          echo "$PWD/.tools/flatc" >> "$GITHUB_PATH"
+      - name: Install pinned audit tools
+        run: |
+          cargo install --locked --version 0.9.2 cargo-machete
+          cargo install --locked --version 0.20.2 cargo-deny
+      - name: Repository policy and provenance
+        run: scripts/verify-repository.sh
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Lints
+        run: cargo clippy --all-targets --all-features --locked -- -D warnings
+      - name: Unused dependency audit
+        run: cargo machete
+      - name: Dependency policy audit
+        run: cargo deny check
+      - name: Tests
+        run: cargo test --all-features --locked
+      - name: Release build
+        run: cargo build --release --locked

@@ -1,0 +1,2 @@
+# Fixed-width ASCII art intentionally contains trailing spaces.
+vendor/kt_node/assets/*.txt -whitespace
