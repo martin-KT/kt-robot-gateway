@@ -60,20 +60,25 @@ if grep -Eq '(^|[[:space:]])(socket|socketpair|connect|bind|listen|accept|accept
   echo "self-test attempted a network syscall" >&2
   exit 1
 fi
-if grep -Eq '(^|[[:space:]])(creat|mkdir|mkdirat|unlink|unlinkat|rename|renameat|renameat2|truncate|ftruncate|chmod|fchmod|fchmodat)\(' "$trace"; then
+if grep -Eq '(^|[[:space:]])(creat|fallocate|ftruncate|link|linkat|mkdir|mkdirat|mknod|mknodat|rename|renameat|renameat2|rmdir|symlink|symlinkat|truncate|unlink|unlinkat|utime|utimes|utimensat|chmod|fchmod|fchmodat|chown|fchown|fchownat)\(' "$trace"; then
   echo "self-test attempted a filesystem mutation syscall" >&2
   exit 1
 fi
-if grep -E '(^|[[:space:]])(open|openat|openat2)\(' "$trace" | grep -Eq 'O_(WRONLY|RDWR|CREAT|TRUNC|APPEND)'; then
+if grep -E '(^|[[:space:]])(open|openat|openat2)\(' "$trace" | grep -Eq 'O_(WRONLY|RDWR|CREAT|TRUNC|APPEND|TMPFILE)'; then
   echo "self-test attempted a write-capable file open" >&2
   exit 1
 fi
-if grep -E '(^|[[:space:]])(open|openat|openat2)\(' "$trace" | grep -Eq '"/dev/'; then
-  echo "self-test opened a device node" >&2
+if grep -E '(^|[[:space:]])(open|openat|openat2)\(' "$trace" | grep -Eq '"/(dev|sys|run/udev|proc/device-tree|proc/driver|proc/bus)/'; then
+  echo "self-test accessed a device or hardware-discovery path" >&2
   exit 1
 fi
-if grep -Eq '(^|[[:space:]])(clone|clone3|fork|vfork)\(' "$trace"; then
-  echo "self-test spawned a process or thread" >&2
+if grep -Eq '(^|[[:space:]])(bpf|clone|clone3|execveat|fork|init_module|io_uring_enter|io_uring_register|io_uring_setup|keyctl|mount|open_by_handle_at|ptrace|reboot|setns|swapon|umount2|unshare|vfork)\(' "$trace"; then
+  echo "self-test used a prohibited process or privileged syscall" >&2
+  exit 1
+fi
+execve_count="$(grep -Ec '(^|[[:space:]])execve\(' "$trace")"
+if [[ "$execve_count" != 1 ]] || ! grep -Fq "execve(\"$BINARY\"" "$trace"; then
+  echo "self-test performed unexpected process execution" >&2
   exit 1
 fi
 if find "$work/cwd" -mindepth 1 -print -quit | grep -q .; then
@@ -110,4 +115,4 @@ for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
 json.dump(dict(sorted(counter.items())), open(sys.argv[2], "w", encoding="utf-8"), indent=2)
 open(sys.argv[2], "a", encoding="utf-8").write("\n")
 PY
-printf 'self_test_safety=PASS timeout_seconds=30 network=none device_mutation=none filesystem_mutation=none\n'
+printf 'self_test_safety=PASS timeout_seconds=30 network=none device_mutation=none filesystem_mutation=none process_execution=initial_only privileged_syscalls=none\n'
