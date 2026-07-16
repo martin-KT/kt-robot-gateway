@@ -40,7 +40,7 @@ tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 [dependencies]
 anyhow = "1"
 bytes = "1"
-ffmpeg-sys-next = "=8.1.0"
+ffmpeg-sys-next = { version = "=8.1.0", default-features = false, features = ["avcodec", "swscale"] }
 kt_common = { version = "=0.1.0", path = "vendor/kt_common" }
 kt_messages = { version = "=0.1.0", path = "vendor/kt_messages" }
 kt_node = { version = "=0.1.0", path = "vendor/kt_node" }
