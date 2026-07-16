@@ -29,6 +29,12 @@ Cargo metadata identified five local crates in the executable's transitive closu
 
 The standalone dependency audit removed two declarations with no source references: direct `base64` from the extracted crate and `lossyq` from `vendor/kt_node`. Every retained local path edge now includes exact `=0.1.0` version matching. Rust 1.97 clippy also required three behavior-neutral cleanups in `vendor/kt_transport/src/kt_lan.rs`: an explicit allowance for the existing eight-argument internal handler, a test-only tuple alias, and an idiomatic boolean assertion. The manifest records original and current SHA-256 for every reviewed vendored-file patch.
 
+## Goal 10 source-owned extension
+
+Goal 10 adds the bounded `--self-test` branch, package validation tools, and canonical schema-v3 KTM package metadata. These are source-owned extensions after extraction, not representations of additional `kt_robotics` source.
+
+The original extracted node/dataflow manifest moved byte-for-byte from `package.ktm.json` to `node.ktm.json`; the provenance ledger records its original source path. Root `package.ktm.json` now owns the standalone binary package contract. For each modified primary source file, the ledger retains the Goal 9 SHA-256 as `goal9Sha256` and records the current reviewed hash. The frozen origin revision and subtree are unchanged.
+
 ## Attribution and license
 
 The filtered history retains its original author and commit messages. The source workspace declares MIT licensing and Kinematic Trees Team authorship; the repository includes the MIT license text. Third-party Cargo dependency licensing and source policy are checked by pinned `cargo-deny` tooling.

@@ -5,6 +5,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 python3 scripts/verify-source-provenance.py
+python3 scripts/verify-package.py --source-only
 
 legacy_identity='video_gateway''_glob'
 if git grep -n -F "$legacy_identity" -- . \
@@ -26,7 +27,7 @@ if find vendor -name .git -o -name target -o -name dist | grep -q .; then
   exit 1
 fi
 
-for forbidden in target dist _pack; do
+for forbidden in target dist work _pack; do
   if git ls-files --error-unmatch "$forbidden" >/dev/null 2>&1 || git ls-files "$forbidden/**" | grep -q .; then
     echo "generated output is tracked under $forbidden" >&2
     exit 1
@@ -44,8 +45,9 @@ while IFS= read -r -d '' path; do
 done < <(git ls-files -z)
 
 python3 -m json.tool package.ktm.json >/dev/null
+python3 -m json.tool node.ktm.json >/dev/null
 for template in runtime.template.json runtime.live.template.json runtime.playback.template.json; do
-  sed 's/${PORT}/8080/g' "$template" | python3 -m json.tool >/dev/null
+  sed "s/\${PORT}/8080/g" "$template" | python3 -m json.tool >/dev/null
 done
 
 printf 'repository_policy=PASS\n'

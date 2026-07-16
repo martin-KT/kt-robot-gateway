@@ -1,4 +1,5 @@
 pub mod recording;
+mod self_test;
 
 use std::{
     collections::BTreeMap,
@@ -1106,26 +1107,49 @@ fn status_for(
     }
 }
 
-#[tokio::main]
-async fn main() -> Result<()> {
+fn main() -> Result<()> {
+    dispatch_with(parse_args()?, self_test::run, run_gateway)
+}
+
+fn dispatch_with<SelfTest, RunGateway>(
+    command: RobotDriverCommand,
+    run_self_test: SelfTest,
+    run_gateway: RunGateway,
+) -> Result<()>
+where
+    SelfTest: FnOnce(bool) -> Result<()>,
+    RunGateway: FnOnce(GatewayCli) -> Result<()>,
+{
+    match command {
+        RobotDriverCommand::SelfTest { json } => run_self_test(json),
+        RobotDriverCommand::Run(cli) => run_gateway(cli),
+    }
+}
+
+fn run_gateway(cli: GatewayCli) -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
-    let cli = parse_args()?;
-    let package_path = cli
-        .runtime_path
-        .parent()
-        .unwrap_or_else(|| Path::new("."))
-        .join("package.ktm.json");
-    let app = kt_node::setup(&package_path, &cli.runtime_path)?;
-    let mode = cli.mode;
-    app.run_with_options(
-        move |_| Gateway::new(mode),
-        |gateway, ctx| gateway.step(ctx),
-        |_, _| Ok(()),
-        RunOptions::default(),
-    )
-    .await
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .context("failed to create robot driver runtime")?;
+    runtime.block_on(async move {
+        let package_path = cli
+            .runtime_path
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join("node.ktm.json");
+        let app = kt_node::setup(&package_path, &cli.runtime_path)?;
+        let mode = cli.mode;
+        app.run_with_options(
+            move |_| Gateway::new(mode),
+            |gateway, ctx| gateway.step(ctx),
+            |_, _| Ok(()),
+            RunOptions::default(),
+        )
+        .await
+    })
 }
 
 fn env_u64(name: &str, default: u64) -> u64 {
@@ -1142,20 +1166,40 @@ fn unix_time_ns() -> u64 {
         .unwrap_or(0)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 struct GatewayCli {
     runtime_path: PathBuf,
     mode: GatewayMode,
 }
 
-fn parse_args() -> Result<GatewayCli> {
-    let mut args = env::args().skip(1);
-    let mut runtime = env::var_os("KT_RUNTIME").map(PathBuf::from);
-    let mut mode = env::var("KT_GATEWAY_MODE")
-        .ok()
-        .map(|value| GatewayMode::parse(&value))
-        .transpose()?
-        .unwrap_or(GatewayMode::Live);
+#[derive(Clone, Debug, Eq, PartialEq)]
+enum RobotDriverCommand {
+    Run(GatewayCli),
+    SelfTest { json: bool },
+}
+
+fn parse_args() -> Result<RobotDriverCommand> {
+    parse_args_from(
+        env::args().skip(1),
+        env::var_os("KT_RUNTIME"),
+        env::var("KT_GATEWAY_MODE").ok(),
+    )
+}
+
+fn parse_args_from<I, S>(
+    args: I,
+    runtime_env: Option<std::ffi::OsString>,
+    mode_env: Option<String>,
+) -> Result<RobotDriverCommand>
+where
+    I: IntoIterator<Item = S>,
+    S: Into<String>,
+{
+    let mut args = args.into_iter().map(Into::into);
+    let mut runtime = None;
+    let mut mode = None;
+    let mut self_test = false;
+    let mut json = false;
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--runtime" | "--config" => {
@@ -1164,22 +1208,42 @@ fn parse_args() -> Result<GatewayCli> {
                 ))
             }
             "--mode" => {
-                mode =
-                    GatewayMode::parse(&args.next().context("--mode requires live or playback")?)?
+                mode = Some(GatewayMode::parse(
+                    &args.next().context("--mode requires live or playback")?,
+                )?)
             }
+            "--self-test" => self_test = true,
+            "--json" => json = true,
             other => bail!("unknown argument: {other}"),
         }
     }
-    Ok(GatewayCli {
-        runtime_path: runtime.unwrap_or_else(|| PathBuf::from("runtime.json")),
-        mode,
-    })
+    if self_test {
+        if runtime.is_some() || mode.is_some() {
+            bail!("--self-test cannot be combined with --runtime, --config, or --mode");
+        }
+        return Ok(RobotDriverCommand::SelfTest { json });
+    }
+    if json {
+        bail!("--json requires --self-test");
+    }
+    let runtime_path = runtime
+        .or_else(|| runtime_env.map(PathBuf::from))
+        .unwrap_or_else(|| PathBuf::from("runtime.json"));
+    let mode = match mode {
+        Some(mode) => mode,
+        None => mode_env
+            .as_deref()
+            .map(GatewayMode::parse)
+            .transpose()?
+            .unwrap_or(GatewayMode::Live),
+    };
+    Ok(RobotDriverCommand::Run(GatewayCli { runtime_path, mode }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::{fs, time::UNIX_EPOCH};
+    use std::{cell::Cell, ffi::OsString, fs, time::UNIX_EPOCH};
 
     use bytes::Bytes;
     use kt_messages::{
@@ -1196,6 +1260,66 @@ mod tests {
             .unwrap()
             .as_nanos();
         env::temp_dir().join(format!("robot-driver-test-{name}-{nonce}"))
+    }
+
+    #[test]
+    fn self_test_cli_ignores_normal_runtime_environment() {
+        let command = parse_args_from(
+            ["--self-test", "--json"],
+            Some(OsString::from("robot-runtime.json")),
+            Some("not-a-runtime-mode".to_string()),
+        )
+        .unwrap();
+        assert_eq!(command, RobotDriverCommand::SelfTest { json: true });
+    }
+
+    #[test]
+    fn self_test_cli_rejects_runtime_options_and_json_requires_self_test() {
+        for args in [
+            vec!["--self-test", "--runtime", "runtime.json"],
+            vec!["--self-test", "--mode", "live"],
+            vec!["--json"],
+        ] {
+            assert!(parse_args_from(args, None, None).is_err());
+        }
+    }
+
+    #[test]
+    fn normal_cli_retains_runtime_and_mode_selection() {
+        let command = parse_args_from(
+            ["--runtime", "custom.json", "--mode", "playback"],
+            None,
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            command,
+            RobotDriverCommand::Run(GatewayCli {
+                runtime_path: PathBuf::from("custom.json"),
+                mode: GatewayMode::Playback,
+            })
+        );
+    }
+
+    #[test]
+    fn self_test_dispatch_bypasses_gateway_startup() {
+        let self_test_called = Cell::new(false);
+        let gateway_called = Cell::new(false);
+        dispatch_with(
+            RobotDriverCommand::SelfTest { json: true },
+            |json| {
+                assert!(json);
+                self_test_called.set(true);
+                Ok(())
+            },
+            |_| {
+                gateway_called.set(true);
+                Ok(())
+            },
+        )
+        .unwrap();
+        assert!(self_test_called.get());
+        assert!(!gateway_called.get());
     }
 
     fn source_sample(source: &str, payload: Bytes, meta: SourceMeta) -> SourceSample<MessageFrame> {

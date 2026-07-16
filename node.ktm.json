@@ -1,0 +1,143 @@
+{
+  "schemaVersion": "4",
+  "metadata": {
+    "name": "robot_driver",
+    "description": "Transport-neutral video robot driver with logical multi-source vision input.",
+    "version": "0.1.0",
+    "author": "Kinematic Trees Team",
+    "packageType": "local"
+  },
+  "dataflow": {
+    "inputs": [
+      {
+        "name": "vision",
+        "datatype": "[]kt/vision/image_sample",
+        "description": "Logical multi-source JPEG VisionSample input"
+      },
+      {
+        "name": "metrics_in",
+        "datatype": "[]kt/observability/node_metrics",
+        "description": "Globbed node metrics samples from all live pipeline nodes"
+      },
+      {
+        "name": "locomotion",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Abstract locomotion command received over the robot driver LAN command channel"
+      },
+      {
+        "name": "proprioception_in",
+        "datatype": "[]kt/proprioception/proprioception_sample",
+        "description": "Globbed robot proprioception samples to combine and mirror to Teleop over the robot driver LAN"
+      },
+      {
+        "name": "recording_control",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON control request for enabling, disabling, or querying robot driver recording"
+      },
+      {
+        "name": "recording_start",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to start robot driver recording"
+      },
+      {
+        "name": "recording_stop",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to stop robot driver recording"
+      },
+      {
+        "name": "recording_delete",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to delete a completed robot driver recording by id"
+      },
+      {
+        "name": "playback_control",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to run or stop a named robot driver recording in playback mode"
+      },
+      {
+        "name": "playback_run",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to run a named robot driver recording in playback mode"
+      },
+      {
+        "name": "playback_stop",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to stop robot driver playback"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "video",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/vision/image_sample> containing latest compressed samples per discovered source"
+      },
+      {
+        "name": "video_lan",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/vision/image_sample> mirrored to the kt_lan wire channel named video"
+      },
+      {
+        "name": "metrics",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/observability/node_metrics> containing latest metrics per discovered node"
+      },
+      {
+        "name": "metrics_lan",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/observability/node_metrics> mirrored to the kt_lan wire channel named metrics"
+      },
+      {
+        "name": "locomotion_command",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Latest abstract locomotion command republished robot-locally for a base-specific ROS1 adapter node"
+      },
+      {
+        "name": "motor_command",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Latest Teleop MotorSample command republished robot-locally for joint/base motor consumers"
+      },
+      {
+        "name": "proprioception",
+        "datatype": "kt/proprioception/proprioception_sample",
+        "description": "Combined robot proprioception sample sent to Teleop over the robot driver LAN"
+      },
+      {
+        "name": "status",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON stream status records"
+      },
+      {
+        "name": "recording_status",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON robot driver recording status"
+      },
+      {
+        "name": "recordings",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON list of completed robot driver recordings"
+      },
+      {
+        "name": "playback_status",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON robot driver playback status"
+      }
+    ]
+  },
+  "runtime": {
+    "sdk": "rust",
+    "languageVersion": ">=1.75"
+  },
+  "config": {
+    "type": "object",
+    "properties": {},
+    "required": []
+  },
+  "dependencies": {
+    "system": [],
+    "packages": []
+  },
+  "distribution": {
+    "packages": [],
+    "packageScript": "scripts/package.sh"
+  }
+}

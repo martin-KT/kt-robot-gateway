@@ -10,5 +10,7 @@ The standalone package uses this reviewed rename map:
 | Recording environment key | `KT_GATEWAY_RECORDING_DIR` | `KT_ROBOT_DRIVER_RECORDING_DIR` |
 | Default recording directory | `gateway-recordings` | `robot-driver-recordings` |
 | Human-facing log/documentation prefix | `gateway` | `robot driver` |
+| Node/dataflow manifest | `package.ktm.json` | `node.ktm.json` |
+| KTM binary package manifest | Not present | `package.ktm.json` with one exact FFmpeg 1.0.5 edge |
 
-Behavioral channel names and transport semantics are preserved. Goal 10 adds the bounded hardware-safe self-test and final KTM dependency metadata; this extraction goal does not change runtime behavior.
+Behavioral channel names and transport semantics are preserved. Goal 10 adds only the bounded hardware-safe self-test dispatch before normal runtime initialization and the canonical binary package contract; normal live/playback behavior is unchanged.

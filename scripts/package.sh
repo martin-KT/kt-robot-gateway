@@ -9,11 +9,12 @@ cd "$ROOT"
 cargo build --release --locked
 TARGET_DIR="$(cargo metadata --format-version 1 --no-deps --locked | python3 -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')"
 rm -rf "$OUT"
-mkdir -p "$OUT/bin" "$OUT/config/robot_driver"
+mkdir -p "$OUT/bin" "$OUT/shared/config/robot_driver"
 install -m 0755 "$TARGET_DIR/release/robot_driver" "$OUT/bin/robot_driver"
-install -m 0644 package.ktm.json "$OUT/config/robot_driver/package.ktm.json"
+install -m 0644 package.ktm.json "$OUT/package.ktm.json"
+install -m 0644 node.ktm.json "$OUT/shared/config/robot_driver/node.ktm.json"
 for mode in runtime runtime.live runtime.playback; do
-  INPUT="$mode.template.json" OUTPUT="$OUT/config/robot_driver/$mode.json" python3 - <<'PY'
+  INPUT="$mode.template.json" OUTPUT="$OUT/shared/config/robot_driver/$mode.json" python3 - <<'PY'
 import json
 import os
 from pathlib import Path

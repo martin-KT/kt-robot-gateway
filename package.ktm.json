@@ -1,143 +1,79 @@
 {
-  "schemaVersion": "4",
+  "schemaVersion": "3",
   "metadata": {
-    "name": "robot_driver",
-    "description": "Transport-neutral video robot driver with logical multi-source vision input.",
+    "name": "robot-driver",
+    "namespace": "kinematic-trees",
     "version": "0.1.0",
+    "description": "Private standalone robot_driver executable with a bounded FFmpeg self-test.",
     "author": "Kinematic Trees Team",
-    "packageType": "local"
+    "language": "binary",
+    "license": "MIT",
+    "packageType": "local",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/Kinematic-Trees-Packages/robot_driver.git"
+    }
   },
-  "dataflow": {
-    "inputs": [
-      {
-        "name": "vision",
-        "datatype": "[]kt/vision/image_sample",
-        "description": "Logical multi-source JPEG VisionSample input"
+  "files": [
+    "bin/robot_driver",
+    "shared/config/robot_driver/node.ktm.json",
+    "shared/config/robot_driver/runtime.json",
+    "shared/config/robot_driver/runtime.live.json",
+    "shared/config/robot_driver/runtime.playback.json"
+  ],
+  "runEnvironments": [
+    {
+      "name": "linux-x64",
+      "type": "native",
+      "os": "linux",
+      "arch": "x64",
+      "description": "Linux x64 robot_driver linked to the exact private FFmpeg 4.4.4 package graph.",
+      "hostRequirements": {
+        "libc": {
+          "implementation": "glibc",
+          "minimumVersion": "2.34"
+        }
       },
-      {
-        "name": "metrics_in",
-        "datatype": "[]kt/observability/node_metrics",
-        "description": "Globbed node metrics samples from all live pipeline nodes"
+      "runtimeExports": {
+        "binPaths": [
+          "bin"
+        ]
       },
-      {
-        "name": "locomotion",
-        "datatype": "kt/motor/motor_sample",
-        "description": "Abstract locomotion command received over the robot driver LAN command channel"
-      },
-      {
-        "name": "proprioception_in",
-        "datatype": "[]kt/proprioception/proprioception_sample",
-        "description": "Globbed robot proprioception samples to combine and mirror to Teleop over the robot driver LAN"
-      },
-      {
-        "name": "recording_control",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON control request for enabling, disabling, or querying robot driver recording"
-      },
-      {
-        "name": "recording_start",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON request to start robot driver recording"
-      },
-      {
-        "name": "recording_stop",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON request to stop robot driver recording"
-      },
-      {
-        "name": "recording_delete",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON request to delete a completed robot driver recording by id"
-      },
-      {
-        "name": "playback_control",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON request to run or stop a named robot driver recording in playback mode"
-      },
-      {
-        "name": "playback_run",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON request to run a named robot driver recording in playback mode"
-      },
-      {
-        "name": "playback_stop",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON request to stop robot driver playback"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "video",
-        "datatype": "kt/common/element_array",
-        "description": "Binary ElementArray<kt/vision/image_sample> containing latest compressed samples per discovered source"
-      },
-      {
-        "name": "video_lan",
-        "datatype": "kt/common/element_array",
-        "description": "Binary ElementArray<kt/vision/image_sample> mirrored to the kt_lan wire channel named video"
-      },
-      {
-        "name": "metrics",
-        "datatype": "kt/common/element_array",
-        "description": "Binary ElementArray<kt/observability/node_metrics> containing latest metrics per discovered node"
-      },
-      {
-        "name": "metrics_lan",
-        "datatype": "kt/common/element_array",
-        "description": "Binary ElementArray<kt/observability/node_metrics> mirrored to the kt_lan wire channel named metrics"
-      },
-      {
-        "name": "locomotion_command",
-        "datatype": "kt/motor/motor_sample",
-        "description": "Latest abstract locomotion command republished robot-locally for a base-specific ROS1 adapter node"
-      },
-      {
-        "name": "motor_command",
-        "datatype": "kt/motor/motor_sample",
-        "description": "Latest Teleop MotorSample command republished robot-locally for joint/base motor consumers"
-      },
-      {
-        "name": "proprioception",
-        "datatype": "kt/proprioception/proprioception_sample",
-        "description": "Combined robot proprioception sample sent to Teleop over the robot driver LAN"
-      },
-      {
-        "name": "status",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON stream status records"
-      },
-      {
-        "name": "recording_status",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON robot driver recording status"
-      },
-      {
-        "name": "recordings",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON list of completed robot driver recordings"
-      },
-      {
-        "name": "playback_status",
-        "datatype": "kt/common/blob_sample",
-        "description": "JSON robot driver playback status"
-      }
-    ]
-  },
+      "recipes": [
+        {
+          "action": "run",
+          "description": "Run the bounded hardware-safe FFmpeg acceptance self-test.",
+          "commands": [
+            "bin/robot_driver --self-test --json"
+          ]
+        }
+      ]
+    }
+  ],
   "runtime": {
-    "sdk": "rust",
-    "languageVersion": ">=1.75"
-  },
-  "config": {
-    "type": "object",
-    "properties": {},
-    "required": []
+    "sdk": "native"
   },
   "dependencies": {
     "system": [],
-    "packages": []
+    "packages": [
+      {
+        "owner": "kinematic-trees",
+        "name": "ffmpeg-4-4-4",
+        "version": "1.0.5",
+        "classification": "runtime",
+        "environments": {
+          "linux-x64": "linux-x64"
+        }
+      }
+    ],
+    "optional": []
+  },
+  "resources": {
+    "gpu": false,
+    "ports": [],
+    "x11": false
   },
   "distribution": {
-    "packages": [],
-    "packageScript": "scripts/package.sh"
+    "packages": []
   }
 }

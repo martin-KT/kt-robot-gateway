@@ -28,9 +28,12 @@ The repository is a self-contained Cargo workspace. The five reviewed KTM crates
 ```bash
 ./target/release/robot_driver --runtime runtime.json --mode live
 ./target/release/robot_driver --runtime runtime.playback.json --mode playback
+./target/release/robot_driver --self-test --json
 ```
 
 `KT_RUNTIME` may provide the runtime path. Recording output defaults to `robot-driver-recordings` and can be overridden with `KT_ROBOT_DRIVER_RECORDING_DIR`.
+
+`--self-test` is the package acceptance path. It exits before tracing, Tokio, KTM node setup, transports, recording, or playback startup; validates the exact FFmpeg 4.4.4 library versions and reviewed build features; writes no files; and makes no network or device requests. It cannot be combined with normal runtime options. See `SELF_TEST_DESIGN.md`.
 
 Live and playback templates are tracked at the repository root. They use `${PORT}` as the packaging-time HTTP port placeholder.
 
@@ -40,7 +43,18 @@ Live and playback templates are tracked at the repository root. They use `${PORT
 scripts/package.sh
 ```
 
-This creates ignored `dist/robot_driver/` containing the release executable and renamed runtime/package configuration. It does not vendor FFmpeg or host libraries; native runtime dependencies are supplied through KTM graph metadata in the following package goal.
+This creates ignored `dist/robot_driver/` containing the release executable, the canonical KTM package manifest, and renamed runtime/node configuration. It does not vendor FFmpeg or host libraries. `package.ktm.json` declares exactly one direct KTM dependency, `kinematic-trees/ffmpeg-4-4-4@1.0.5`; FFmpeg's zlib, x264, and libvpx edges remain transitive.
+
+The normal KTM node/dataflow manifest is `node.ktm.json`. Packaged runtime configuration is under `shared/config/robot_driver/`; the package exports only the relative `bin` directory.
+
+The gated candidate flow uses reviewed external KTM and Syft binaries:
+
+```bash
+KTM_BIN=/path/to/ktm SYFT_BIN=/path/to/syft scripts/pack.sh
+KTM_CLI_SOURCE=/path/to/reviewed/kt_cli scripts/preflight.sh
+```
+
+`scripts/pack.sh` validates the canonical schema, creates a deterministic Linux x64 archive, replaces placeholder sidecars with normalized Syft SPDX and source-bound provenance, and verifies the exact five-file payload. `scripts/preflight.sh` checks local size, SHA-512, and sidecars against an isolated loopback registry endpoint; it must stop at that transport boundary and never publish.
 
 ## Provenance and migration
 

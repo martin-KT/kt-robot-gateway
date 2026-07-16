@@ -1,45 +1,76 @@
 {
+  "goal10ReviewedPatches": [
+    {
+      "paths": [
+        "Cargo.toml",
+        "Cargo.lock",
+        "src/main.rs",
+        "src/self_test.rs"
+      ],
+      "reason": "Added the direct locked ffmpeg-sys-next binding and bounded --self-test dispatch before tracing, Tokio, KTM node setup, transports, recording, or playback."
+    },
+    {
+      "paths": [
+        "package.ktm.json",
+        "node.ktm.json",
+        "scripts/package.sh",
+        "README.md"
+      ],
+      "reason": "Separated the original node/dataflow manifest from the canonical schema-v3 package graph manifest, declared one exact FFmpeg 1.0.5 edge, and staged only relative package paths."
+    }
+  ],
   "primarySource": {
     "files": [
       {
+        "goal9Sha256": "b42f0815f60110f1947e1e09640496b86f5d077fa0e858eaed9bbf40ab3b6449",
         "path": "Cargo.lock",
-        "sha256": "b42f0815f60110f1947e1e09640496b86f5d077fa0e858eaed9bbf40ab3b6449"
+        "sha256": "5862375d40a7f78c6ac9afd373d1ca4f8820f2b4fde7819a3b0003d84a037fa0"
       },
       {
+        "goal9Sha256": "0793e79a5b4645e9225a77306221a498b8b3c01f5cd064b24928b672ac93c574",
         "path": "Cargo.toml",
-        "sha256": "0793e79a5b4645e9225a77306221a498b8b3c01f5cd064b24928b672ac93c574"
+        "sha256": "688f751358ba2661b3ac7daee8e267e5ec0be163facd18d19bfebd4716b459dc"
       },
       {
+        "goal9Sha256": "91bfdc3de40dd3b25caaf64fc84ae595172b2f6f04da9b0f043258e6393f7a0f",
         "path": "README.md",
-        "sha256": "91bfdc3de40dd3b25caaf64fc84ae595172b2f6f04da9b0f043258e6393f7a0f"
+        "sha256": "85a46beaff3ee6a17719592c1eb6b4c79868c032fcd3db75360241947f3b4df7"
       },
       {
-        "path": "package.ktm.json",
-        "sha256": "548ce3c8fa97827563dda2c9c0d168bd82822e98883f0c097ec07199a3b880f9"
+        "goal9Sha256": "548ce3c8fa97827563dda2c9c0d168bd82822e98883f0c097ec07199a3b880f9",
+        "path": "node.ktm.json",
+        "sha256": "9eddce2678f9f20492ee4eb18b3f469cc7a3bfedd88b2282b30ef7bf98f8f615",
+        "sourcePath": "package.ktm.json"
       },
       {
+        "goal9Sha256": "dea32e0eaa16036523e02868fe7a5dad12ab6dfc825d81f3c95db80be2a12628",
         "path": "runtime.live.template.json",
-        "sha256": "dea32e0eaa16036523e02868fe7a5dad12ab6dfc825d81f3c95db80be2a12628"
+        "sha256": "86915f564f9ef43e6ed1c247c067b7cd3d6d964aa23674e8088e80d9142addc8"
       },
       {
+        "goal9Sha256": "f4c35ad2479350203a4f4394da1fa6f2db719dff9a0a69c5b15d01853295e8e7",
         "path": "runtime.playback.template.json",
-        "sha256": "f4c35ad2479350203a4f4394da1fa6f2db719dff9a0a69c5b15d01853295e8e7"
+        "sha256": "6adb063a3830fc5eb48fdc057dcc7f9c50f224dce0845c87810d4a9618f9f48f"
       },
       {
+        "goal9Sha256": "dea32e0eaa16036523e02868fe7a5dad12ab6dfc825d81f3c95db80be2a12628",
         "path": "runtime.template.json",
-        "sha256": "dea32e0eaa16036523e02868fe7a5dad12ab6dfc825d81f3c95db80be2a12628"
+        "sha256": "86915f564f9ef43e6ed1c247c067b7cd3d6d964aa23674e8088e80d9142addc8"
       },
       {
+        "goal9Sha256": "5c4e7cf8274eb187120969fd1d38a2e3f4a9a088fd2b252fe9de78ccb5efc8a9",
         "path": "scripts/package.sh",
-        "sha256": "5c4e7cf8274eb187120969fd1d38a2e3f4a9a088fd2b252fe9de78ccb5efc8a9"
+        "sha256": "68f49e5d891206afd0713e85a429d6ead2051ea3a6672d287d989a1678803948"
       },
       {
+        "goal9Sha256": "f169252067df5ec0e04aec8664f17b704d2d5f14788348e0f314fd3596be4a05",
         "path": "src/main.rs",
-        "sha256": "f169252067df5ec0e04aec8664f17b704d2d5f14788348e0f314fd3596be4a05"
+        "sha256": "c8a2ed522a2752e70ef059c3953fddb9d440324c22c08b7ed56ded09781ada27"
       },
       {
+        "goal9Sha256": "171d27910a8763c8ca7a99c45a02fed0e23e7ccc0a36c1b53be65eeb23e550b0",
         "path": "src/recording.rs",
-        "sha256": "171d27910a8763c8ca7a99c45a02fed0e23e7ccc0a36c1b53be65eeb23e550b0"
+        "sha256": "d3b95130fb24a0957dae701007a2a2ccbe618bca1947cd40ba412cb04e560603"
       }
     ],
     "filteredHead": "a1e3468b331c875f382930c78942905e283ef94e",

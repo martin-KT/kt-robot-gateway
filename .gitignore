@@ -1,11 +1,15 @@
 /target/
 /.tools/
 /dist/
+/work/
+/_pack/
 /robot-driver-recordings/
 /runtime.json
 /runtime.live.json
 /runtime.playback.json
 *.log
+__pycache__/
+*.pyc
 .env
 .env.*
 !.env.example

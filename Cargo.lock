@@ -908,6 +908,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "bytes",
+ "ffmpeg-sys-next",
  "flatbuffers",
  "kt_common",
  "kt_messages",

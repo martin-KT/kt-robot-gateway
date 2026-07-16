@@ -40,13 +40,14 @@ tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 [dependencies]
 anyhow = "1"
 bytes = "1"
+ffmpeg-sys-next = "=8.1.0"
 kt_common = { version = "=0.1.0", path = "vendor/kt_common" }
 kt_messages = { version = "=0.1.0", path = "vendor/kt_messages" }
 kt_node = { version = "=0.1.0", path = "vendor/kt_node" }
 kt_transport = { version = "=0.1.0", path = "vendor/kt_transport" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 

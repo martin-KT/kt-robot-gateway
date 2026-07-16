@@ -22,6 +22,27 @@ def main() -> None:
         raise SystemExit("primary source inventory must contain exactly 10 files")
     if primary["subtree"] != "910fa49bdaa0165f6ed4abc0a64cecd19e95ec70":
         raise SystemExit("unexpected primary source subtree")
+    expected_primary_sources = {
+        "Cargo.lock",
+        "Cargo.toml",
+        "README.md",
+        "package.ktm.json",
+        "runtime.live.template.json",
+        "runtime.playback.template.json",
+        "runtime.template.json",
+        "scripts/package.sh",
+        "src/main.rs",
+        "src/recording.rs",
+    }
+    actual_primary_sources = {
+        item.get("sourcePath", item["path"]) for item in primary["files"]
+    }
+    if actual_primary_sources != expected_primary_sources:
+        raise SystemExit("primary source path inventory changed")
+    for item in primary["files"]:
+        path = ROOT / item["path"]
+        if not path.is_file() or sha256(path) != item["sha256"]:
+            raise SystemExit(f"{item['path']}: primary-source SHA-256 mismatch")
 
     expected_destinations: set[str] = set()
     for crate in document["vendoredCrates"]:
