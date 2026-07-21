@@ -13,15 +13,20 @@ cd "$ROOT"
 command -v "$KTM_BIN" >/dev/null || { echo "KTM_BIN is unavailable: $KTM_BIN" >&2; exit 2; }
 command -v "$SYFT_BIN" >/dev/null || { echo "SYFT_BIN is unavailable: $SYFT_BIN" >&2; exit 2; }
 
+VERSION="$(python3 - <<'PY'
+import json
+print(json.load(open("package.ktm.json"))["metadata"]["version"])
+PY
+)"
 rm -rf "$PACKAGE_ROOT" "$PACK_ROOT"
 scripts/package.sh "$PACKAGE_ROOT"
 "$KTM_BIN" validate --strict "$PACKAGE_ROOT/package.ktm.json"
 "$KTM_BIN" pack --manifest "$PACKAGE_ROOT/package.ktm.json" --output "$PACK_ROOT"
 
-platform="$PACK_ROOT/0.1.0/linux-x64"
-archive="$platform/robot-driver-0.1.0-linux-x64.tar.gz"
+platform="$PACK_ROOT/$VERSION/linux-x64"
+archive="$platform/robot-driver-$VERSION-linux-x64.tar.gz"
 SYFT_CHECK_FOR_APP_UPDATE=false "$SYFT_BIN" scan "dir:$PACKAGE_ROOT" \
-  --source-name robot-driver-0.1.0-linux-x64 --source-version 0.1.0 \
+  --source-name "robot-driver-$VERSION-linux-x64" --source-version "$VERSION" \
   --source-supplier kinematic-trees --quiet -o "spdx-json=$platform/sbom.spdx.json"
 python3 scripts/normalize-sbom.py "$platform/sbom.spdx.json"
 python3 scripts/write-provenance.py "$archive" "$platform/provenance.json"

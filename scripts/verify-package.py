@@ -17,9 +17,11 @@ PACKAGE_ROOT = Path(
     os.environ.get("ROBOT_DRIVER_PACKAGE_ROOT", ROOT / "work/package-root")
 )
 PACK_ROOT = Path(os.environ.get("ROBOT_DRIVER_PACK_ROOT", ROOT / "_pack"))
-VERSION_ROOT = PACK_ROOT / "0.1.0"
+SOURCE_MANIFEST = json.loads((ROOT / "package.ktm.json").read_text(encoding="utf-8"))
+PACKAGE_VERSION = SOURCE_MANIFEST["metadata"]["version"]
+VERSION_ROOT = PACK_ROOT / PACKAGE_VERSION
 PLATFORM_ROOT = VERSION_ROOT / "linux-x64"
-ARCHIVE = PLATFORM_ROOT / "robot-driver-0.1.0-linux-x64.tar.gz"
+ARCHIVE = PLATFORM_ROOT / f"robot-driver-{PACKAGE_VERSION}-linux-x64.tar.gz"
 PACKED_MANIFEST = VERSION_ROOT / "package.ktm.json"
 EXPECTED_FILES = [
     "bin/robot_driver",
@@ -64,7 +66,7 @@ def verify_manifest(manifest: dict) -> None:
     expected_metadata = {
         "name": "robot-driver",
         "namespace": "kinematic-trees",
-        "version": "0.1.0",
+        "version": PACKAGE_VERSION,
         "language": "binary",
         "license": "MIT",
         "packageType": "local",
@@ -155,7 +157,7 @@ def verify_archive() -> None:
         or descriptor.get("format") != "tar.gz"
     ):
         raise SystemExit("unexpected packed artifact identity")
-    if descriptor.get("url") != "linux-x64/robot-driver-0.1.0-linux-x64.tar.gz":
+    if descriptor.get("url") != f"linux-x64/robot-driver-{PACKAGE_VERSION}-linux-x64.tar.gz":
         raise SystemExit("unexpected packed artifact URL")
     if descriptor.get("size") != ARCHIVE.stat().st_size:
         raise SystemExit("packed artifact size mismatch")
@@ -184,7 +186,7 @@ def verify_archive() -> None:
     sbom = json.loads((PLATFORM_ROOT / "sbom.spdx.json").read_text(encoding="utf-8"))
     if (
         sbom.get("spdxVersion") != "SPDX-2.3"
-        or sbom.get("name") != "robot-driver-0.1.0-linux-x64"
+        or sbom.get("name") != f"robot-driver-{PACKAGE_VERSION}-linux-x64"
     ):
         raise SystemExit("invalid normalized SPDX sidecar")
     provenance = json.loads(
@@ -204,9 +206,7 @@ def verify_archive() -> None:
 
 
 def main() -> int:
-    source_manifest = json.loads(
-        (ROOT / "package.ktm.json").read_text(encoding="utf-8")
-    )
+    source_manifest = SOURCE_MANIFEST
     verify_manifest(source_manifest)
     if sys.argv[1:] == ["--source-only"]:
         print("package_manifest=PASS direct_dependencies=1 environment=linux-x64")

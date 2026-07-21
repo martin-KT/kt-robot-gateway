@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write redacted deterministic provenance for robot-driver 0.1.0."""
+"""Write redacted deterministic provenance for robot-driver."""
 
 from __future__ import annotations
 
@@ -12,6 +12,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PACKAGE_VERSION = json.loads(
+    (ROOT / "package.ktm.json").read_text(encoding="utf-8")
+)["metadata"]["version"]
 
 
 def main() -> int:
@@ -46,7 +49,7 @@ def main() -> int:
         "package": {
             "owner": "kinematic-trees",
             "name": "robot-driver",
-            "version": "0.1.0",
+            "version": PACKAGE_VERSION,
             "environment": "linux-x64",
         },
         "source": {

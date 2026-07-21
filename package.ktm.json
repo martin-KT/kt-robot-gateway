@@ -3,7 +3,7 @@
   "metadata": {
     "name": "robot-driver",
     "namespace": "kinematic-trees",
-    "version": "0.1.0",
+    "version": "0.1.2",
     "description": "Private standalone robot_driver executable with a bounded FFmpeg self-test.",
     "author": "Kinematic Trees Team",
     "language": "binary",
@@ -75,5 +75,165 @@
   },
   "distribution": {
     "packages": []
+  },
+  "dataflow": {
+    "inputs": [
+      {
+        "name": "vision",
+        "datatype": "[]kt/vision/image_sample",
+        "description": "Logical multi-source JPEG VisionSample input",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "metrics_in",
+        "datatype": "[]kt/observability/node_metrics",
+        "description": "Globbed node metrics samples from all live pipeline nodes",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "locomotion",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Abstract locomotion command received over the robot driver LAN command channel",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "proprioception_in",
+        "datatype": "[]kt/proprioception/proprioception_sample",
+        "description": "Globbed robot proprioception samples to combine and mirror to Teleop over the robot driver LAN",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "recording_control",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON control request for enabling, disabling, or querying robot driver recording",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "recording_start",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to start robot driver recording",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "recording_stop",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to stop robot driver recording",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "recording_delete",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to delete a completed robot driver recording by id",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "playback_control",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to run or stop a named robot driver recording in playback mode",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "playback_run",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to run a named robot driver recording in playback mode",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "playback_stop",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON request to stop robot driver playback",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "video",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/vision/image_sample> containing latest compressed samples per discovered source",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "video_lan",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/vision/image_sample> mirrored to the kt_lan wire channel named video",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "metrics",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/observability/node_metrics> containing latest metrics per discovered node",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "metrics_lan",
+        "datatype": "kt/common/element_array",
+        "description": "Binary ElementArray<kt/observability/node_metrics> mirrored to the kt_lan wire channel named metrics",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "locomotion_command",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Latest abstract locomotion command republished robot-locally for a base-specific ROS1 adapter node",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "motor_command",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Latest Teleop MotorSample command republished robot-locally for joint/base motor consumers",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "proprioception",
+        "datatype": "kt/proprioception/proprioception_sample",
+        "description": "Combined robot proprioception sample sent to Teleop over the robot driver LAN",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "status",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON stream status records",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "recording_status",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON robot driver recording status",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "recordings",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON list of completed robot driver recordings",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      },
+      {
+        "name": "playback_status",
+        "datatype": "kt/common/blob_sample",
+        "description": "JSON robot driver playback status",
+        "protocol": "kt",
+        "transport": "kt_shm"
+      }
+    ]
   }
 }
