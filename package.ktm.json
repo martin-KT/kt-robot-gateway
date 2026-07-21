@@ -3,7 +3,7 @@
   "metadata": {
     "name": "robot-driver",
     "namespace": "kinematic-trees",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "description": "Private standalone robot_driver executable with a bounded FFmpeg self-test.",
     "author": "Kinematic Trees Team",
     "language": "binary",
@@ -11,8 +11,9 @@
     "packageType": "local",
     "repository": {
       "type": "git",
-      "url": "https://github.com/Kinematic-Trees-Packages/robot_driver.git"
-    }
+      "url": "https://github.com/Kinematic-Trees-Packages/robot-driver.git"
+    },
+    "homepage": "https://github.com/Kinematic-Trees-Packages/robot-driver"
   },
   "files": [
     "bin/robot_driver",

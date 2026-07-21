@@ -53,7 +53,7 @@ def main() -> int:
             "environment": "linux-x64",
         },
         "source": {
-            "repository": "Kinematic-Trees-Packages/robot_driver",
+            "repository": "Kinematic-Trees-Packages/robot-driver",
             "revision": revision,
             "frozenOrigin": {
                 "repository": source_ledger["repository"],
