@@ -21,16 +21,618 @@
   },
   "runEnvironments": [
     {
-      "name": "linux_20",
-      "type": "native",
-      "os": "linux",
       "arch": "x64",
       "hostRequirements": {
         "libc": {
           "implementation": "glibc",
-          "minimumVersion": "2.36"
+          "minimumVersion": "2.23"
         }
       },
+      "name": "linux_16",
+      "os": "linux",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "x64",
+      "hostRequirements": {
+        "libc": {
+          "implementation": "glibc",
+          "minimumVersion": "2.27"
+        }
+      },
+      "name": "linux_18",
+      "os": "linux",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "x64",
+      "hostRequirements": {
+        "libc": {
+          "implementation": "glibc",
+          "minimumVersion": "2.30"
+        }
+      },
+      "name": "linux_20",
+      "os": "linux",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "arm64",
+      "hostRequirements": {
+        "libc": {
+          "implementation": "glibc",
+          "minimumVersion": "2.27"
+        }
+      },
+      "name": "linux_lite3",
+      "os": "linux",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "arm64",
+      "hostRequirements": {
+        "libc": {
+          "implementation": "glibc",
+          "minimumVersion": "2.30"
+        }
+      },
+      "name": "linux_arm64",
+      "os": "linux",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "arm",
+      "hostRequirements": {
+        "libc": {
+          "implementation": "glibc",
+          "minimumVersion": "2.30"
+        }
+      },
+      "name": "linux_rpi3",
+      "os": "linux",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "arm",
+      "hostRequirements": {
+        "libc": {
+          "implementation": "glibc",
+          "minimumVersion": "2.18"
+        }
+      },
+      "name": "linux_miro",
+      "os": "linux",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "386",
+      "hostRequirements": {
+        "libc": {
+          "implementation": "glibc",
+          "minimumVersion": "2.35"
+        }
+      },
+      "name": "linux_softbank",
+      "os": "linux",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "x64",
+      "name": "windows",
+      "os": "windows",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "x64",
+      "name": "apple_intel",
+      "os": "darwin",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "arm64",
+      "name": "apple_silicon",
+      "os": "darwin",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "arm64",
+      "name": "android_arm64",
+      "os": "android",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "arm",
+      "name": "android_arm",
+      "os": "android",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "386",
+      "name": "android_386",
+      "os": "android",
+      "type": "native",
+      "recipes": [
+        {
+          "action": "build",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "build"
+            ]
+          }
+        },
+        {
+          "action": "test",
+          "timeoutSeconds": 600,
+          "command": {
+            "program": "scripts/cargo.py",
+            "args": [
+              "test"
+            ]
+          }
+        },
+        {
+          "action": "run",
+          "command": {
+            "program": "scripts/run.sh",
+            "args": [
+              "--package",
+              "${KTM_PACKAGE_MANIFEST}",
+              "--runtime",
+              "${KTM_RUNTIME_DOCUMENT}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "arch": "x64",
+      "name": "android_amd64",
+      "os": "android",
+      "type": "native",
       "recipes": [
         {
           "action": "build",
@@ -78,7 +680,21 @@
         "name": "kt-rust-sdk",
         "version": "0.1.0",
         "environments": {
-          "linux_20": "portable"
+          "linux_16": "portable",
+          "linux_18": "portable",
+          "linux_20": "portable",
+          "linux_lite3": "portable",
+          "linux_arm64": "portable",
+          "linux_rpi3": "portable",
+          "linux_miro": "portable",
+          "linux_softbank": "portable",
+          "windows": "portable",
+          "apple_intel": "portable",
+          "apple_silicon": "portable",
+          "android_arm64": "portable",
+          "android_arm": "portable",
+          "android_386": "portable",
+          "android_amd64": "portable"
         }
       },
       {
@@ -86,7 +702,21 @@
         "name": "kt-messages",
         "version": "0.1.0",
         "environments": {
-          "linux_20": "portable"
+          "linux_16": "portable",
+          "linux_18": "portable",
+          "linux_20": "portable",
+          "linux_lite3": "portable",
+          "linux_arm64": "portable",
+          "linux_rpi3": "portable",
+          "linux_miro": "portable",
+          "linux_softbank": "portable",
+          "windows": "portable",
+          "apple_intel": "portable",
+          "apple_silicon": "portable",
+          "android_arm64": "portable",
+          "android_arm": "portable",
+          "android_386": "portable",
+          "android_amd64": "portable"
         }
       },
       {
@@ -108,7 +738,7 @@
       {
         "name": "vision",
         "datatype": "[]kt/vision/image_sample",
-        "description": "Logical multi-source JPEG VisionSample input",
+        "description": "Logical multi-source ImageSample input; transport and codecs come from runtime configuration",
         "required": false
       },
       {
@@ -120,13 +750,13 @@
       {
         "name": "locomotion",
         "datatype": "kt/motor/motor_sample",
-        "description": "Abstract locomotion command received over the robot driver LAN command channel",
+        "description": "Abstract locomotion command input; transport comes from runtime configuration",
         "required": false
       },
       {
         "name": "proprioception_in",
         "datatype": "[]kt/proprioception/proprioception_sample",
-        "description": "Globbed robot proprioception samples to combine and mirror to Teleop over the robot driver LAN",
+        "description": "Multi-source robot proprioception samples to aggregate",
         "required": false
       }
     ],
@@ -139,7 +769,7 @@
       {
         "name": "video_lan",
         "datatype": "kt/common/element_array",
-        "description": "Binary ElementArray<kt/vision/image_sample> mirrored to the kt_lan wire channel named video"
+        "description": "Alternate ElementArray<kt/vision/image_sample> output (LAN in the example runtime)"
       },
       {
         "name": "metrics",
@@ -149,7 +779,7 @@
       {
         "name": "metrics_lan",
         "datatype": "kt/common/element_array",
-        "description": "Binary ElementArray<kt/observability/node_metrics> mirrored to the kt_lan wire channel named metrics"
+        "description": "Alternate ElementArray<kt/observability/node_metrics> output (LAN in the example runtime)"
       },
       {
         "name": "locomotion_command",
@@ -164,7 +794,7 @@
       {
         "name": "proprioception",
         "datatype": "kt/proprioception/proprioception_sample",
-        "description": "Combined robot proprioception sample sent to Teleop over the robot driver LAN"
+        "description": "Combined proprioception sample output; transport comes from runtime configuration"
       },
       {
         "name": "status",

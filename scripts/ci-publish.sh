@@ -41,17 +41,17 @@ trap 'exit 130' INT
 source "$workspace/ktm-helpers/teamcity_select_ktm_publish_target.sh"
 ktm_verify_publish_target_health
 # Image and pack come from this job's completed qualification; no repack here.
-container="$(docker create -w /publication \
- -e KTM_CREDENTIALS_PATH=/publication/credential.json -e KTM_MANIFEST="$manifest" \
+container="$(docker create -w /Projects/publication \
+ -e KTM_CREDENTIALS_PATH=/Projects/publication/credential.json -e KTM_MANIFEST="$manifest" \
  "$(cat work/qualification-image.txt)" bash -c '
 set -euo pipefail
-trap "rm -f /publication/credential.json" EXIT
+trap "rm -f /Projects/publication/credential.json" EXIT
 chmod 0755 /tmp/ktm
 /tmp/ktm publish --owner kinematic-trees --visibility private --timeout 45m --json "$KTM_MANIFEST"
 ')"
 docker cp "$ktm" "$container:/tmp/ktm"
-docker cp work/process-pack "$container:/publication/process-pack"
-docker cp "$KTM_CREDENTIALS_PATH" "$container:/publication/credential.json"
+docker cp work/process-pack "$container:/Projects/publication/process-pack"
+docker cp "$KTM_CREDENTIALS_PATH" "$container:/Projects/publication/credential.json"
 docker start -a "$container" > work/publish.json
 python3 - <<'PY'
 import json,pathlib,re
@@ -65,21 +65,21 @@ PY
 # Registry-backed consumer readback is separate from the committed publication.
 # If this fails, retain publish.json and repair acceptance; never republish blindly.
 docker rm -f "$container" >/dev/null
-container="$(docker create -w /acceptance \
- -e KTM_CREDENTIALS_PATH=/acceptance/credential.json \
+container="$(docker create -w /Projects/acceptance \
+ -e KTM_CREDENTIALS_PATH=/Projects/acceptance/credential.json \
  "$(cat work/qualification-image.txt)" bash -c '
 set -euo pipefail
-trap "rm -f /acceptance/credential.json" EXIT
+trap "rm -f /Projects/acceptance/credential.json" EXIT
 chmod 0755 /tmp/ktm
-python3 /acceptance/ci-installed-check.py
+python3 /Projects/acceptance/ci-installed-check.py
 ')"
 docker cp "$ktm" "$container:/tmp/ktm"
-docker cp "$KTM_CREDENTIALS_PATH" "$container:/acceptance/credential.json"
-docker cp work/publish.json "$container:/acceptance/publish.json"
-docker cp work/qualification.json "$container:/acceptance/qualification.json"
-docker cp scripts/ci-installed-check.py "$container:/acceptance/ci-installed-check.py"
+docker cp "$KTM_CREDENTIALS_PATH" "$container:/Projects/acceptance/credential.json"
+docker cp work/publish.json "$container:/Projects/acceptance/publish.json"
+docker cp work/qualification.json "$container:/Projects/acceptance/qualification.json"
+docker cp scripts/ci-installed-check.py "$container:/Projects/acceptance/ci-installed-check.py"
 rc=0
 docker start -a "$container" > work/private-install.log 2>&1 || rc=$?
 mkdir -p work/readback
-docker cp "$container:/acceptance/results/." work/readback/ || true
+docker cp "$container:/Projects/acceptance/results/." work/readback/ || true
 test "$rc" -eq 0

@@ -14,7 +14,7 @@ No command is synthesized on startup. Webcam testing does not actuate a robot.
 
 ## Build and test
 
-Use current KTM with Rust/Cargo 1.85+ and Python 3.11+ on Linux x64/glibc 2.36+.
+For local native development use current KTM with Rust/Cargo 1.85+ and Python 3.11+. The commands below exercise Linux x64; production cross-builds use the libkt compiler matrix.
 
 ```sh
 ktm test --platform linux_20
@@ -45,4 +45,14 @@ Use `--package PATH --runtime PATH`; `--mode live` is accepted, playback is reje
 `KT_STALE_AFTER_MS` (1200) and `KT_DISCONNECTED_AFTER_MS` (3000) retain the legacy liveness thresholds. Video sends only updated cameras per tick; metrics/proprioception remain latest-state aggregates.
 
 ## Private package publication
-The repository and registry package are private. TeamCity builds/tests/packs the current source in the declared Rust/Linux builder, seals the candidate, then publishes those unchanged bytes with `--visibility private`. The publisher does not rebuild. Successful KTM artifacts are selected automatically and recorded for each run.
+The repository and registry package are private. TeamCity builds/tests/packs the current source in the same target-specific compiler images as libkt, seals the candidate, then publishes those unchanged bytes with `--visibility private`. The publisher does not rebuild. Successful KTM artifacts are selected automatically and recorded for each run.
+
+## Multi-platform builds
+
+The build/Pack matrix follows libkt’s 15 targets. See [PLATFORMS.md](PLATFORMS.md) for runtime-provider and capture-device limits. Use your own runtime document to choose transport; no process code forces SHM. The published release manifest is authoritative for available platforms.
+
+Transport is selected exclusively by the runtime document passed through `--runtime`
+(or `KT_RUNTIME`). The bundled `runtime.json` is an SHM example, not a constraint.
+A different supported runtime may use HTTP/LAN/other SDK transports without recompiling.
+Transport changes take effect when starting with that document; this process does not
+add a custom runtime-file watcher or bypass SDK validation.

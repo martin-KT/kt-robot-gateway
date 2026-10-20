@@ -44,9 +44,11 @@ def selected_package(package_name):
     # store from its composed native library exports, then bind the exact SDK
     # record to the selected dependency lock (never select "latest" locally).
     stores = set()
-    for value in os.environ.get('LD_LIBRARY_PATH', '').split(os.pathsep):
-        if '/v4/packages/' in value:
-            stores.add(Path(value.split('/v4/packages/', 1)[0]))
+    for value in os.pathsep.join(os.environ.get(k, '') for k in ('LD_LIBRARY_PATH', 'DYLD_LIBRARY_PATH', 'PATH')).split(os.pathsep):
+        parts = Path(value).parts
+        for index in range(len(parts) - 1):
+            if parts[index:index + 2] == ('v4', 'packages'):
+                stores.add(Path(*parts[:index]))
     matches = []
     for store in stores:
         directory = store / 'v4/packages'
@@ -144,11 +146,16 @@ def run(action):
     # The SDK loads libkt dynamically; the process also declares the C ABI
     # as a native DT_NEEDED dependency so Pack can audit the exact closure.
     flags = shlex.split(env.get('RUSTFLAGS', ''))
-    for library_dir in env.get('LD_LIBRARY_PATH', '').split(os.pathsep):
+    for library_dir in os.pathsep.join(env.get(k, '') for k in ('LD_LIBRARY_PATH', 'DYLD_LIBRARY_PATH', 'PATH' if sys.platform == 'win32' else 'LIBRARY_PATH')).split(os.pathsep):
         if library_dir:
             flags += ['-L', 'native=' + library_dir]
-    flags += ['-C', 'link-arg=-Wl,--no-as-needed', '-C', 'link-arg=-lkt',
-              '-C', 'link-arg=-Wl,--as-needed']
+    if sys.platform == 'darwin':
+        flags += ['-C', 'link-arg=-Wl,-needed-lkt']
+    elif sys.platform == 'win32':
+        flags += ['-C', 'link-arg=-lkt']
+    else:
+        flags += ['-C', 'link-arg=-Wl,--no-as-needed', '-C', 'link-arg=-lkt',
+                  '-C', 'link-arg=-Wl,--as-needed']
     env['CARGO_ENCODED_RUSTFLAGS'] = '\x1f'.join(flags)
     shutil.copy2(project / 'Cargo.lock', workspace / 'Cargo.lock')
     subprocess.run(['cargo', action, '--locked', '--manifest-path', str(workspace / 'Cargo.toml')], env=env, check=True)
@@ -156,7 +163,8 @@ def run(action):
         output = Path(os.environ['KTM_BUILD_OUTPUT'])
         shutil.copy2(workspace / 'Cargo.lock', output / 'Cargo.lock')
         (output / 'bin').mkdir(parents=True, exist_ok=True)
-        shutil.copy2(staging / 'cargo-target/debug' / parsed['package']['name'], output / 'bin' / parsed['package']['name'])
+        binary = parsed['package']['name'] + ('.exe' if sys.platform == 'win32' else '')
+        shutil.copy2(staging / 'cargo-target/debug' / binary, output / 'bin' / binary)
         for relative in ('scripts/run.sh', 'runtime.json', 'README.md', 'MIGRATION.md', 'package.ktm.json'):
             target = output / relative
             target.parent.mkdir(parents=True, exist_ok=True)
