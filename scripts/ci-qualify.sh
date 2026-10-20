@@ -7,7 +7,7 @@ export CARGO_HOME=/Projects/tmp/cache/cargo CARGO_TARGET_DIR=/Projects/tmp/compi
 chmod 0755 /usr/local/bin/ktm
 python3 -B scripts/verify-repository.py
 rustc --version > work/rust-version.txt
-ktm version > work/ktm-version.txt
+ktm --version > work/ktm-version.txt
 ktm validate --contract-info --json > work/contract-info.json
 ktm validate --strict package.ktm.json
 ktm test --platform linux_20
