@@ -1,4 +1,4 @@
-# robot-driver
+# robot-driver-gateway
 
 A clean Rust SDK process for live aggregation and command forwarding. Uses only
 `kt-rust-sdk` public APIs and canonical `kt-messages` types; no private runtime.
@@ -38,8 +38,11 @@ The process handles SIGINT/SIGTERM through the SDK CloseHandle.
 
 [Features not translated](MIGRATION.md) records the explicit reduced scope.
 The complete old implementation is preserved on
-[`legacy/pre-rust-sdk-20261020`](https://github.com/Kinematic-Trees-Packages/robot-driver/tree/legacy/pre-rust-sdk-20261020).
+[`legacy/pre-rust-sdk-20261020`](https://github.com/Kinematic-Trees-Packages/robot-driver-gateway/tree/legacy/pre-rust-sdk-20261020).
 Recording/playback modes and their routes are deliberately absent on main.
 Use `--package PATH --runtime PATH`; `--mode live` is accepted, playback is rejected.
 
 `KT_STALE_AFTER_MS` (1200) and `KT_DISCONNECTED_AFTER_MS` (3000) retain the legacy liveness thresholds. Video sends only updated cameras per tick; metrics/proprioception remain latest-state aggregates.
+
+## Private package publication
+The repository and registry package are private. TeamCity builds/tests/packs the current source in the declared Rust/Linux builder, seals the candidate, then publishes those unchanged bytes with `--visibility private`. The publisher does not rebuild. Successful KTM artifacts are selected automatically and recorded for each run.

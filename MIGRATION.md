@@ -20,3 +20,6 @@ This is a deliberately reduced live process, not a drop-in replacement for archi
 ## Route alignment
 The video subscriber requests a two-sample SHM buffer, matching video-source-node.
 The previous four-vs-two mismatch opened the runtime but did not deliver frames.
+
+## Registry identity
+The repository and package are now `robot-driver-gateway`. The native executable and default runtime node ID remain `robot_driver` to preserve existing deployments. Historical `robot-driver` releases are unchanged.

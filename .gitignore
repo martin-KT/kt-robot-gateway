@@ -3,3 +3,5 @@
 /.ktrees/
 /.ktm/
 __pycache__/
+/work/
+/.ktm-ci-auth/

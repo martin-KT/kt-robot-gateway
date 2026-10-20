@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ "${KTM_PUBLISH_TARGETS:-}" = production ] || { echo 'Production target required' >&2; exit 2; }
+workspace="$(dirname "$PWD")"
+schema_root="${KTM_SCHEMA_REPO:-$workspace/contract}"
+mapfile -t candidates < <(find "${KTM_ARTIFACT_ROOT:-$workspace/_pack_prod_}" -type f -path '*/linux-x64/ktm-*-linux-x64' | sort)
+test "${#candidates[@]}" -eq 1
+ktm="${candidates[0]}"
+python3 -B scripts/publication-inputs.py verify --ktm "$ktm"
+manifest="$(python3 - <<'PY'
+import json,pathlib,re
+m=json.loads(pathlib.Path('package.ktm.json').read_text())['metadata']
+assert (m['namespace'],m['name'],m['packageType']) == ('kinematic-trees','robot-driver-gateway','process')
+assert re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)',m['version'])
+p=pathlib.Path('work/process-pack')/m['version']/'package.ktm.json'
+assert p.is_file()
+print(str(p.relative_to('work')))
+PY
+)"
+# Offline preflight is deliberately incapable of contacting a registry or loading credentials.
+if [ "${1:-}" = --verify-only ]; then exit 0; fi
+[ "$#" -eq 0 ] || exit 2
+: "${TEAMCITY_VERSION:?Production publishing must run in TeamCity}"
+export KTM_CREDENTIALS_PATH_PRODUCTION=.ktm-ci-auth/production/default.json
+export KTM_CREDENTIALS_PATH="$PWD/$KTM_CREDENTIALS_PATH_PRODUCTION"
+[ ! -L .ktm-ci-auth ] && [ ! -L .ktm-ci-auth/production ] && [ ! -L "$KTM_CREDENTIALS_PATH" ] || exit 2
+container=''
+cleanup() {
+  rc=$?
+  if [ -n "$container" ]; then docker rm -f "$container" >/dev/null 2>&1 || true; fi
+  rm -f "$KTM_CREDENTIALS_PATH"
+  python3 - "$rc" <<'PY'
+import json,pathlib,sys
+pathlib.Path('work/credential-cleanup.json').write_text(json.dumps({'credentialAbsent':not pathlib.Path('.ktm-ci-auth/production/default.json').exists(),'exitCode':int(sys.argv[1])})+'\n')
+PY
+}
+trap cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+source "$workspace/ktm-helpers/teamcity_select_ktm_publish_target.sh"
+ktm_verify_publish_target_health
+# Image and pack come from this job's completed qualification; no repack here.
+container="$(docker create -w /publication \
+ -e KTM_CREDENTIALS_PATH=/publication/credential.json -e KTM_MANIFEST="$manifest" \
+ "$(cat work/qualification-image.txt)" bash -c '
+set -euo pipefail
+trap "rm -f /publication/credential.json" EXIT
+chmod 0755 /tmp/ktm
+/tmp/ktm publish --owner kinematic-trees --visibility private --timeout 45m --json "$KTM_MANIFEST"
+')"
+docker cp "$ktm" "$container:/tmp/ktm"
+docker cp work/process-pack "$container:/publication/process-pack"
+docker cp "$KTM_CREDENTIALS_PATH" "$container:/publication/credential.json"
+docker start -a "$container" > work/publish.json
+python3 - <<'PY'
+import json,pathlib,re
+r=json.loads(pathlib.Path('work/publish.json').read_text())
+assert r.get('visibility')=='private', 'Registry did not confirm private visibility'
+v=json.loads(pathlib.Path('package.ktm.json').read_text())['metadata']['version']
+assert re.fullmatch(re.escape(v)+r'\+build\.[0-9]+',r['version'])
+print('Published assigned version: '+r['version'])
+PY
