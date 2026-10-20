@@ -61,3 +61,25 @@ v=json.loads(pathlib.Path('package.ktm.json').read_text())['metadata']['version'
 assert re.fullmatch(re.escape(v)+r'\+build\.[0-9]+',r['version'])
 print('Published assigned version: '+r['version'])
 PY
+
+# Registry-backed consumer readback is separate from the committed publication.
+# If this fails, retain publish.json and repair acceptance; never republish blindly.
+docker rm -f "$container" >/dev/null
+container="$(docker create -w /acceptance \
+ -e KTM_CREDENTIALS_PATH=/acceptance/credential.json \
+ "$(cat work/qualification-image.txt)" bash -c '
+set -euo pipefail
+trap "rm -f /acceptance/credential.json" EXIT
+chmod 0755 /tmp/ktm
+python3 /acceptance/ci-installed-check.py
+')"
+docker cp "$ktm" "$container:/tmp/ktm"
+docker cp "$KTM_CREDENTIALS_PATH" "$container:/acceptance/credential.json"
+docker cp work/publish.json "$container:/acceptance/publish.json"
+docker cp work/qualification.json "$container:/acceptance/qualification.json"
+docker cp scripts/ci-installed-check.py "$container:/acceptance/ci-installed-check.py"
+rc=0
+docker start -a "$container" > work/private-install.log 2>&1 || rc=$?
+mkdir -p work/readback
+docker cp "$container:/acceptance/results/." work/readback/ || true
+test "$rc" -eq 0

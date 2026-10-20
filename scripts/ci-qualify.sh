@@ -23,7 +23,10 @@ with tarfile.open(archives[0]) as t:
  assert consumer['schemaVersion']=='4' and consumer['metadata']['packageType']=='process'
  binary=[x for x in t.getmembers() if x.isfile() and x.name.startswith('bin/')];assert len(binary)==1
  data=t.extractfile(binary[0]).read();assert data[:4]==b'\x7fELF'
- (r/'work/archive-consumer.json').write_bytes(manifest)
+ (r/'work/archive-consumer').mkdir()
+ assert all(not pathlib.PurePosixPath(x.name).is_absolute() and '..' not in pathlib.PurePosixPath(x.name).parts and (x.isfile() or x.isdir()) for x in t.getmembers())
+ t.extractall(r/'work/archive-consumer')
  (r/'work/qualification.json').write_text(json.dumps({'processPack':'passed','sourceFilesExact':True,'packageName':m['metadata']['name'],'platform':'linux_20','binary':binary[0].name,'binarySha256':hashlib.sha256(data).hexdigest()})+'\n')
 CHECK
-ktm validate --strict work/archive-consumer.json
+ktm validate --strict work/archive-consumer/package.ktm.json
+rm -rf work/archive-consumer
