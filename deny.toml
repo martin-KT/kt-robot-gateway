@@ -16,9 +16,7 @@ allow = [
   "MIT",
   "Unicode-3.0",
 ]
-exceptions = [
-  { allow = ["WTFPL"], crate = "ffmpeg-sys-next@8.1.0" },
-]
+
 
 [licenses.private]
 ignore = false

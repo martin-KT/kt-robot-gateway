@@ -1,16 +1,22 @@
-# Migration note
+# Rust SDK process migration
 
-The standalone package uses this reviewed rename map:
+Legacy implementation: `legacy/pre-rust-sdk-20261020` at d046c02f9afc8b5ecdab97dd6eb0685b8d520d3f.
 
-| Surface | Legacy identity | Standalone identity |
-|---|---|---|
-| Cargo crate and executable | `video_gateway_glob` | `robot_driver` |
-| KTM package name and runtime id | `video_gateway_glob` | `robot_driver` |
-| Package configuration directory | `config/gateway` | `config/robot_driver` |
-| Recording environment key | `KT_GATEWAY_RECORDING_DIR` | `KT_ROBOT_DRIVER_RECORDING_DIR` |
-| Default recording directory | `gateway-recordings` | `robot-driver-recordings` |
-| Human-facing log/documentation prefix | `gateway` | `robot driver` |
-| Node/dataflow manifest | `package.ktm.json` | `node.ktm.json` |
-| KTM binary package manifest | Not present | `package.ktm.json` with one exact FFmpeg 1.0.5 edge |
+Main uses the published Rust SDK `Process`, `Context::read_raw/write_raw`, `Runtime`, and `CloseHandle`, plus canonical kt-messages data bindings. No vendored kt_node, kt_transport, kt_codecs, kt_common or kt_robotics runtime. Native transport/codec ownership belongs to SDK/libkt.
 
-Behavioral channel names and transport semantics are preserved. Goal 10 adds only the bounded hardware-safe self-test dispatch before normal runtime initialization and the canonical binary package contract; normal live/playback behavior is unchanged.
+## Preserved
+- Multi-source video delta and metrics snapshot validation/ElementArray aggregation; payload bytes are unchanged.
+- Proprioception raw-joint aggregation and live motor-command forwarding.
+- Per-source connected/stale/disconnected status and cooperative shutdown.
+
+## Features not translated (explicit omissions)
+- Clock-sync identity, offset, RTT, skew, transport endpoint and original transport receive time. The SDK exposes payload, source ID and remote timestamp only; absent capabilities are not invented.
+- Legacy clock-aligned recording/playback, recording catalog/deletion and their HTTP control endpoints. They remain on the legacy branch; equivalent fidelity requires SDK metadata support and a separately reviewed recording contract. `--mode playback` is rejected.
+- The FFmpeg implementation/version-specific `--self-test` and direct encoder/transport dependencies. Native runtime codecs are SDK-owned; the process does not claim to qualify them independently.
+- Legacy private workspace-relative build and packaging paths.
+
+This is a deliberately reduced live process, not a drop-in replacement for archival recording workflows. Webcam acceptance does not exercise physical robot actuation.
+
+## Route alignment
+The video subscriber requests a two-sample SHM buffer, matching video-source-node.
+The previous four-vs-two mismatch opened the runtime but did not deliver frames.

@@ -1,7 +1,0 @@
-namespace kt.messages.scalar;
-
-table Int64Value {
-  value:long;
-}
-
-root_type Int64Value;

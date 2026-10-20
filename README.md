@@ -1,61 +1,45 @@
-# robot_driver
+# robot-driver
 
-Private standalone Rust source for the KTM robot-facing video, telemetry, recording, and playback gateway.
+A clean Rust SDK process for live aggregation and command forwarding. Uses only
+`kt-rust-sdk` public APIs and canonical `kt-messages` types; no private runtime.
 
-`robot_driver` consumes declared logical vision, metrics, proprioception, and locomotion channels through KTM transports. It aggregates and republishes validated samples, supports bounded recording/playback control, and does not directly control robot hardware.
+- `vision` → `video` / `video_lan`: new source-tagged image samples per tick in ElementArray.
+- `metrics_in` → `metrics` / `metrics_lan`: latest metrics per source in ElementArray.
+- `proprioception_in` → `proprioception`: combined raw joint list.
+- `locomotion` → `locomotion_command` / `motor_command`: unmodified motor payload.
+- `status`: source liveness JSON. No fabricated endpoint or clock-sync metadata.
+
+Malformed input fails the SDK callback; it is not forwarded or silently accepted.
+No command is synthesized on startup. Webcam testing does not actuate a robot.
 
 ## Build and test
 
-Requirements:
+Use current KTM with Rust/Cargo 1.85+ and Python 3.11+ on Linux x64/glibc 2.36+.
 
-- Rust toolchain compatible with the pinned `rust-toolchain.toml`;
-- `flatc 24.12.23` available on `PATH` or through `KT_FLATC`;
-- Linux system build tools required by the pinned crates.
-
-CI obtains `flatc` through `scripts/install-flatc.sh`, which verifies the official release archive SHA-256 before use.
-
-```bash
-cargo fmt --check
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test --all-features
-cargo build --release --locked
+```sh
+ktm test --platform linux_20
+ktm build --platform linux_20
+ktm pack --platform linux_20 --mode runtime
 ```
 
-The repository is a self-contained Cargo workspace. The five reviewed KTM crates required by this executable are source-vendored under `vendor/`; there are no dependencies on a parent checkout or untracked local paths.
+The recipe follows `kt-rust-template`: KTM selects and verifies the published
+Rust SDK, Messages and libkt graph; Cargo uses those exact crate artifacts. Both
+SDK and Messages inventories are checked before extraction. Cargo.lock fixes
+registry resolution; a cold cache needs crates.io metadata. This is a library
+consumer, not a claim that the unfinished Rust adapter/codegen path is qualified.
+No private workspace paths or copied runtime crates are required. Build staging
+must be outside source. Caches/output should be configured under Projects.
 
-## Run
+`package.ktm.json` and `runtime.json` are the only active primary documents.
+The runtime routes are deployment choices; bind to loopback for local testing.
+The process handles SIGINT/SIGTERM through the SDK CloseHandle.
 
-```bash
-./target/release/robot_driver --runtime runtime.json --mode live
-./target/release/robot_driver --runtime runtime.playback.json --mode playback
-./target/release/robot_driver --self-test --json
-```
+## Migration boundary
 
-`KT_RUNTIME` may provide the runtime path. Recording output defaults to `robot-driver-recordings` and can be overridden with `KT_ROBOT_DRIVER_RECORDING_DIR`.
+[Features not translated](MIGRATION.md) records the explicit reduced scope.
+The complete old implementation is preserved on
+[`legacy/pre-rust-sdk-20261020`](https://github.com/Kinematic-Trees-Packages/robot-driver/tree/legacy/pre-rust-sdk-20261020).
+Recording/playback modes and their routes are deliberately absent on main.
+Use `--package PATH --runtime PATH`; `--mode live` is accepted, playback is rejected.
 
-`--self-test` is the package acceptance path. It exits before tracing, Tokio, KTM node setup, transports, recording, or playback startup; validates the exact FFmpeg 4.4.4 library versions and reviewed build features; writes no files; and makes no network or device requests. It cannot be combined with normal runtime options. See `SELF_TEST_DESIGN.md`.
-
-Live and playback templates are tracked at the repository root. They use `${PORT}` as the packaging-time HTTP port placeholder.
-
-## Package staging
-
-```bash
-scripts/package.sh
-```
-
-This creates ignored `dist/robot_driver/` containing the release executable, the canonical KTM package manifest, and renamed runtime/node configuration. It does not vendor FFmpeg or host libraries. `package.ktm.json` declares exactly one direct KTM dependency, `kinematic-trees/ffmpeg-4-4-4@1.0.5`; FFmpeg's zlib, x264, and libvpx edges remain transitive.
-
-The normal KTM node/dataflow manifest is `node.ktm.json`. Packaged runtime configuration is under `shared/config/robot_driver/`; the package exports only the relative `bin` directory.
-
-The gated candidate flow uses reviewed external KTM and Syft binaries:
-
-```bash
-KTM_BIN=/path/to/ktm SYFT_BIN=/path/to/syft scripts/pack.sh
-KTM_CLI_SOURCE=/path/to/reviewed/kt_cli scripts/preflight.sh
-```
-
-`scripts/pack.sh` validates the canonical schema, creates a deterministic Linux x64 archive, replaces placeholder sidecars with normalized Syft SPDX and source-bound provenance, and verifies the exact five-file payload. `scripts/preflight.sh` checks local size, SHA-512, and sidecars against an isolated loopback registry endpoint; it must stop at that transport boundary and never publish.
-
-## Provenance and migration
-
-See `SOURCE_PROVENANCE.md` for exact source and vendored-crate revisions, and `MIGRATION.md` for the intentionally retained legacy-name mapping. This repository remains private.
+`KT_STALE_AFTER_MS` (1200) and `KT_DISCONNECTED_AFTER_MS` (3000) retain the legacy liveness thresholds. Video sends only updated cameras per tick; metrics/proprioception remain latest-state aggregates.

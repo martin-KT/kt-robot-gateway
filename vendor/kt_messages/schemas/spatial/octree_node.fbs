@@ -1,6 +1,0 @@
-namespace bow.data;
-table Point { x:float; y:float; z:float; }
-table OctreeNode { effector_link:string; root_link:string; center:Point; min_x:float; max_x:float; min_y:float; max_y:float; min_z:float; max_z:float; children:[OctreeNode]; leaf:bool; depth:int; max_depth:int; reachable:bool; valid_octree:bool; }
-table Workspaces { workspaces:[OctreeNode]; }
-root_type OctreeNode;
-file_identifier "OCTN";

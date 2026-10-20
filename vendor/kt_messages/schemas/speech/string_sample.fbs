@@ -1,4 +1,0 @@
-namespace bow.data;
-table StringSample { data:string; }
-root_type StringSample;
-file_identifier "STRS";

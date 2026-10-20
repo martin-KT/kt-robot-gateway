@@ -1,4 +1,0 @@
-namespace bow.data;
-table Command { command:string; timestamp:long; }
-root_type Command;
-file_identifier "CMND";

@@ -1,55 +1,17 @@
 [package]
 name = "robot_driver"
-version = "0.1.0"
-edition.workspace = true
-authors.workspace = true
-license.workspace = true
+version = "0.2.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
 publish = false
 
 [workspace]
-members = [
-    "vendor/kt_common",
-    "vendor/kt_messages",
-    "vendor/kt_codecs",
-    "vendor/kt_transport",
-    "vendor/kt_node",
-]
-resolver = "2"
-
-[workspace.package]
-edition = "2021"
-version = "0.1.0"
-authors = ["Kinematic Trees Team"]
-license = "MIT"
-
-[workspace.dependencies]
-anyhow = "1"
-async-trait = "0.1"
-axum = "0.7"
-bytes = "1"
-flatbuffers = "24.12.23"
-http = "1"
-iceoryx2 = "=0.8.1"
-serde = { version = "1", features = ["derive"] }
-serde_json = "1"
-tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
-tower-http = { version = "0.5", features = ["trace"] }
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 
 [dependencies]
 anyhow = "1"
-bytes = "1"
-ffmpeg-sys-next = { version = "=8.1.0", default-features = false, features = ["avcodec", "swscale"] }
-kt_common = { version = "=0.1.0", path = "vendor/kt_common" }
-kt_messages = { version = "=0.1.0", path = "vendor/kt_messages" }
-kt_node = { version = "=0.1.0", path = "vendor/kt_node" }
-kt_transport = { version = "=0.1.0", path = "vendor/kt_transport" }
-serde = { version = "1", features = ["derive"] }
+kt-rust-sdk = "=0.1.0"
+kt-messages = "=0.1.0"
+flatbuffers = "=24.12.23"
 serde_json = "1"
-tokio = { version = "1", features = ["rt-multi-thread"] }
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
-
-[dev-dependencies]
-flatbuffers = "24"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time"] }

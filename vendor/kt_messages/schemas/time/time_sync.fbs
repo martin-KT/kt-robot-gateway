@@ -1,4 +1,0 @@
-namespace bow.data;
-table TimeSync { t_origin_0:long; t_receiver:long; t_origin_1:long; return_trip:bool; }
-root_type TimeSync;
-file_identifier "TSYN";

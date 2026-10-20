@@ -1,4 +1,0 @@
-namespace bow.data;
-table Float32Array { data:[float]; }
-root_type Float32Array;
-file_identifier "F32A";

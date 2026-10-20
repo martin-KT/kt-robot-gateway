@@ -1,5 +1,0 @@
-namespace bow.data;
-table ByteArray { data:[ubyte]; }
-table Recording { image_samples:[ByteArray]; audio_samples:[ByteArray]; proprioception_samples:[ByteArray]; tactile_samples:[ByteArray]; motor_samples:[ByteArray]; voice_samples:[ByteArray]; speech_samples:[ByteArray]; exteroception_samples:[ByteArray]; interoception_samples:[ByteArray]; octree_samples:[ByteArray]; tstamp:[long]; }
-root_type Recording;
-file_identifier "RECD";

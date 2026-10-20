@@ -1,0 +1,43 @@
+{
+  "schemaVersion": "ktm.pack.v3",
+  "minimumKTMVersion": "1.2.20",
+  "defaultMode": "runtime",
+  "lists": {
+    "runtime": {
+      "include": [
+        "bin/robot_driver",
+        "Cargo.lock",
+        "scripts/run.sh",
+        "runtime.json",
+        "README.md",
+        "package.ktm.json",
+        "MIGRATION.md"
+      ]
+    }
+  },
+  "modes": {
+    "runtime": {
+      "artifacts": [
+        {
+          "component": "common",
+          "environment": "linux_20",
+          "sourceRoot": ".",
+          "lists": [
+            "runtime"
+          ]
+        }
+      ]
+    }
+  },
+  "assertions": {
+    "required": [
+      "bin/robot_driver",
+      "runtime.json",
+      "README.md"
+    ],
+    "forbidden": [
+      "**/*.crate",
+      "target/**"
+    ]
+  }
+}
