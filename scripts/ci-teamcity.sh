@@ -2,9 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 workspace="$(dirname "$PWD")"
-mapfile -t candidates < <(find "${KTM_ARTIFACT_ROOT:-$workspace/_pack_prod_}" -type f -path '*/linux-x64/ktm-*-linux-x64' | sort)
-test "${#candidates[@]}" -eq 1
-ktm="${candidates[0]}"
+# CI supplies a captured central executable; do not select a package artifact.
+: "${KTM_BIN:?job-local central KTM capture required}"
+[[ "$KTM_BIN" = /* ]] && [ -f "$KTM_BIN" ] && [ -x "$KTM_BIN" ] && [ ! -L "$KTM_BIN" ] || exit 2
+ktm="$KTM_BIN"
 test ! -e work
 state="${KTM_PROJECT_STATE_ROOT:-$workspace/Projects}"
 mkdir -p "$state/tmp/cache" "$state/tmp/compile" work
@@ -20,7 +21,7 @@ python3 -B scripts/seed-archive-cache.py --inputs "$inputs" --cache "$state/tmp/
 container=''
 trap '[ -z "$container" ] || docker rm -f "$container" >/dev/null 2>&1' EXIT
 image=rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f
-container="$(docker create --platform linux/amd64 -w /checkout "$image" bash scripts/ci-qualify.sh)"
+container="$(docker create -e KTM_BIN=/usr/local/bin/ktm --platform linux/amd64 -w /checkout "$image" bash scripts/ci-qualify.sh)"
 git archive HEAD | docker cp - "$container:/checkout"
 docker cp work "$container:/checkout/work"
 docker cp "$prefetch/v4/archives" "$container:/prefetched-archives"

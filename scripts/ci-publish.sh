@@ -4,10 +4,11 @@ cd "$(dirname "$0")/.."
 [ "${KTM_PUBLISH_TARGETS:-}" = production ] || { echo 'Production target required' >&2; exit 2; }
 workspace="$(dirname "$PWD")"
 schema_root="${KTM_SCHEMA_REPO:-$workspace/contract}"
-mapfile -t candidates < <(find "${KTM_ARTIFACT_ROOT:-$workspace/_pack_prod_}" -type f -path '*/linux-x64/ktm-*-linux-x64' | sort)
-test "${#candidates[@]}" -eq 1
-ktm="${candidates[0]}"
-python3 -B scripts/publication-inputs.py verify --ktm "$ktm"
+# CI supplies a captured central executable; do not select a package artifact.
+: "${KTM_BIN:?job-local central KTM capture required}"
+[[ "$KTM_BIN" = /* ]] && [ -f "$KTM_BIN" ] && [ -x "$KTM_BIN" ] && [ ! -L "$KTM_BIN" ] || exit 2
+ktm="$KTM_BIN"
+python3 -B scripts/publication-inputs.py verify
 manifest="$(python3 - <<'PY'
 import json,pathlib,re
 m=json.loads(pathlib.Path('package.ktm.json').read_text())['metadata']
@@ -38,7 +39,7 @@ PY
 trap cleanup EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
-source "$workspace/ktm-helpers/teamcity_select_ktm_publish_target.sh"
+source "${KTM_CI_PROFILE:?CI publication profile helper required}"
 ktm_verify_publish_target_health
 # Image and pack come from this job's completed qualification; no repack here.
 container="$(docker create -w /Projects/publication \
