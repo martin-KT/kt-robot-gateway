@@ -679,23 +679,7 @@
         "owner": "kinematic-trees",
         "name": "kt-rust-sdk",
         "version": "0.1.0",
-        "environments": {
-          "linux_16": "portable",
-          "linux_18": "portable",
-          "linux_20": "portable",
-          "linux_lite3": "portable",
-          "linux_arm64": "portable",
-          "linux_rpi3": "portable",
-          "linux_miro": "portable",
-          "linux_softbank": "portable",
-          "windows": "portable",
-          "apple_intel": "portable",
-          "apple_silicon": "portable",
-          "android_arm64": "portable",
-          "android_arm": "portable",
-          "android_386": "portable",
-          "android_amd64": "portable"
-        }
+        "environmentSelector": "target"
       },
       {
         "owner": "kinematic-trees",

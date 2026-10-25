@@ -51,10 +51,11 @@ class Inputs(unittest.TestCase):
         doc = {'schemaVersion': '4', 'metadata': {'namespace': 'kinematic-trees', 'name': name, 'version': version, 'packageType': 'library'},
                'runEnvironments': environments, 'dependencies': {'packages': list(dependencies)}}
         descriptors = []
+        crate_bytes = archive_bytes({crate + '-1.0.0/Cargo.toml': ('[package]\nname="' + crate + '"\nversion="1.0.0"\n').encode(), crate + '-1.0.0/src/lib.rs': b'// fixture'}) if crate else None
         for target in targets:
             files = {'package.ktm.json': transport.encoded(doc), 'lib/library.so': b'fixture, not a real library', 'lib/private.a': b'not needed at link', 'unrelated.txt': b'inert'}
             if crate:
-                files = {'package.ktm.json': transport.encoded(doc), 'crates/' + crate + '-1.0.0.crate': archive_bytes({crate + '-1.0.0/Cargo.toml': ('[package]\nname="' + crate + '"\nversion="1.0.0"\n').encode(), crate + '-1.0.0/src/lib.rs': b'// fixture'})}
+                files = {'package.ktm.json': transport.encoded(doc), 'crates/' + crate + '-1.0.0.crate': crate_bytes}
             archive = payload / (target + '.tar.gz'); archive.write_bytes(archive_bytes(files))
             rows = [{'path': n, 'type': 'file', 'size': len(raw), 'sha256': 'sha256:' + subject.sha(raw)} for n, raw in files.items()]
             if broken_inventory: rows[0]['sha256'] = 'sha256:' + '0' * 64
@@ -82,7 +83,7 @@ class Inputs(unittest.TestCase):
         self.bundle('libkt', '0.1.3+build.2', self.native[:-1] if mutation == 'target' else self.native,
                     dependencies=[{'owner': 'kinematic-trees', 'name': 'zlib', 'version': '1.2.13', 'environments': {t: t for t in self.native}}],
                     broken_inventory=mutation == 'inventory')
-        self.bundle('kt-rust-sdk', '0.1.0+build.3', ['portable'], crate='fixture-sdk')
+        self.bundle('kt-rust-sdk', '0.1.0+build.3', self.native, crate='fixture-sdk')
         if mutation != 'missing': self.bundle('kt-messages', '0.1.0+build.4', ['portable'], crate='fixture-messages')
         if mutation == 'corrupt':
             index = json.loads((self.inputs / 'libkt/index.json').read_text())
@@ -128,6 +129,15 @@ class Inputs(unittest.TestCase):
                 self.assertFalse((self.output / 'selection.json').exists())
                 self.source.write_bytes(original)
                 self.root, self.inputs, self.output = old
+
+    def test_rejects_changed_crates_with_same_identity(self):
+        packages=self.root/'crate-conflict';packages.mkdir()
+        for target, contents in [('linux_16',b'first'),('linux_20',b'changed')]:
+            directory=packages/target;directory.mkdir()
+            raw=archive_bytes({'fixture-1.0.0/Cargo.toml':b'[package]\nname="fixture"\nversion="1.0.0"\n','fixture-1.0.0/src/lib.rs':contents})
+            (directory/'fixture-1.0.0.crate').write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, 'conflicting crate bytes'):
+            subject.extract_crates(packages, self.root/'crate-output')
 
     def test_unsafe_or_duplicate_crates(self):
         for files in ({'../escape': b'unsafe'}, {'crate-1.0.0/link': b'bad root'}):

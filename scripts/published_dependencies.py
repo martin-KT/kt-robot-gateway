@@ -88,12 +88,20 @@ def extract_native(archive, inventory, destination, exports):
 
 
 def extract_crates(packages, destination):
-    patches = {}
+    patches, archives = {}, {}
     destination.mkdir()
     for archive in sorted(packages.rglob('*.crate')):
         prefix = archive.name[:-6]
-        if path_name(prefix) != prefix or '/' in prefix or (destination / prefix).exists():
-            raise ValueError('duplicate or invalid crate archive')
+        if path_name(prefix) != prefix or '/' in prefix:
+            raise ValueError('invalid crate archive')
+        digest = sha(archive.read_bytes())
+        if prefix in archives:
+            if archives[prefix] != digest:
+                raise ValueError('conflicting crate bytes across target archives')
+            continue
+        if (destination / prefix).exists():
+            raise ValueError('colliding crate directory')
+        archives[prefix] = digest
         seen = set()
         with tarfile.open(archive) as stream:
             for member in stream:
@@ -145,8 +153,8 @@ def stage(source, targets, output):
         if required != (coordinate['version'] if '+build.' in required else coordinate['version'].split('+build.', 1)[0]):
             raise ValueError('source dependency version mismatch')
         manifest = store.package(coordinate)
-        if declaration['name'] == 'libkt' and {e['name'] for e in manifest['runEnvironments']} != targets:
-            raise ValueError('libkt target matrix differs')
+        if declaration['name'] in ('libkt', 'kt-rust-sdk') and {e['name'] for e in manifest['runEnvironments']} != targets:
+            raise ValueError('native dependency target matrix differs')
         for target in sorted(targets):
             environment = target if declaration.get('environmentSelector') == 'target' else declaration.get('environments', {}).get(target)
             if not environment:

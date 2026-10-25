@@ -73,3 +73,7 @@ hand-authored. Captured KTM capability is checked before compilation.
 fixtures with the CI artifact helper on `PYTHONPATH`. These source tests do not
 compile deliverables, execute foreign native code, publish, or access hardware.
 All existing target coverage and manual publication authority are retained.
+
+The bundled Rust SDK is selected by native target, matching its current 15-target
+release contract. Identical crate archives shared by those targets are staged
+once for Cargo; the same crate identity with different bytes is rejected.
