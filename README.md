@@ -56,3 +56,20 @@ Transport is selected exclusively by the runtime document passed through `--runt
 A different supported runtime may use HTTP/LAN/other SDK transports without recompiling.
 Transport changes take effect when starting with that document; this process does not
 add a custom runtime-file watcher or bypass SDK validation.
+
+## CI artifact inputs
+
+The manual CI candidate/publication job admits exact successful TeamCity
+publications for `libkt`, `kt-rust-sdk` and `kt-messages`, including their exact
+transitive target bindings. `matrix-inputs.py` requires `KT_CI_PACKAGE_INPUTS`
+and `KT_CI_ARTIFACT_HELPER`; it has no registry or installed-store fallback.
+All native target archives and inventories are verified before extracting the
+existing compiler layout. The same original Pack outputs feed an explicit
+`--dependency-catalog` for both KTM Test and Pack; KTM creates and removes its
+own canonical private materialization store. No installed-state records are
+hand-authored. Captured KTM capability is checked before compilation.
+
+`python3 -B scripts/test-published-dependencies.py` exercises sealed local
+fixtures with the CI artifact helper on `PYTHONPATH`. These source tests do not
+compile deliverables, execute foreign native code, publish, or access hardware.
+All existing target coverage and manual publication authority are retained.
