@@ -71,12 +71,10 @@ class Inputs(unittest.TestCase):
             rc.write_qualification_gate_receipt(gate=gate, output=path, build_type_id='Fixture', build_id='9')
             gates.append((gate, str(path)))
         candidate = build / 'candidate'
-        sealed = rc.write_candidate(payload_dir=payload, package_manifest='package.ktm.json', evidence=[], output_dir=candidate,
+        rc.write_candidate(payload_dir=payload, package_manifest='package.ktm.json', evidence=[], output_dir=candidate,
                                     build_type_id='Fixture', build_id='9', vcs_revisions=[('Fixture', 'a' * 40)], qualification_gates=gates)
         destination = self.inputs / name
         transport.export(candidate, self.inputs, destination)
-        coordinate = {'owner': 'kinematic-trees', 'name': name, 'version': version}
-        transport.admit(destination, (destination / 'index.json').read_bytes(), coordinate, sealed)
 
     def fixtures(self, mutation='none'):
         self.bundle('zlib', '1.2.13+build.1', self.native)
@@ -103,6 +101,9 @@ class Inputs(unittest.TestCase):
         self.assertEqual(set(selection), {'libkt', 'zlib', 'kt-rust-sdk', 'kt-messages'})
         self.assertEqual(selection['libkt']['version'], '0.1.3+build.2')
         self.assertEqual(selection['libkt']['targets'], self.native)
+        self.assertFalse(list(self.inputs.rglob('admitted.json')))
+        for name, receipt in selection.items():
+            self.assertEqual(receipt['transport'], {'indexSha256': transport.digest(self.inputs / name / 'index.json')})
         self.assertEqual(json.loads((self.output / 'patches.json').read_text()), {'fixture-sdk': 'fixture-sdk-1.0.0', 'fixture-messages': 'fixture-messages-1.0.0'})
         for target in self.native:
             directory = self.output / 'packages/libkt' / target

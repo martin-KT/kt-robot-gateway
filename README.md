@@ -14,13 +14,12 @@ No command is synthesized on startup. Webcam testing does not actuate a robot.
 
 ## Build and test
 
-For local native development use current KTM with Rust/Cargo 1.85+ and Python 3.11+. The commands below exercise Linux x64; production cross-builds use the libkt compiler matrix.
-
-```sh
-ktm test --platform linux_20
-ktm build --platform linux_20
-ktm pack --platform linux_20 --mode runtime
-```
+The manual release pipeline is **held pending migration**, not current-KTM qualified.
+Its source still uses retired root-level KTM commands and dependency-catalog
+flags, and its 15-target SDK requirement cannot be satisfied by the current
+SDK release's Linux x64/ARM64 allowlist. Do not reduce this gateway's target
+coverage or substitute differently targeted archives. Migrate the complete
+project lifecycle and prepared compiler tools before invoking this publisher.
 
 The recipe follows `kt-rust-template`: KTM selects and verifies the published
 Rust SDK, Messages and libkt graph; Cargo uses those exact crate artifacts. Both
@@ -64,16 +63,17 @@ publications for `libkt`, `kt-rust-sdk` and `kt-messages`, including their exact
 transitive target bindings. `matrix-inputs.py` requires `KT_CI_PACKAGE_INPUTS`
 and `KT_CI_ARTIFACT_HELPER`; it has no registry or installed-store fallback.
 All native target archives and inventories are verified before extracting the
-existing compiler layout. The same original Pack outputs feed an explicit
-`--dependency-catalog` for both KTM Test and Pack; KTM creates and removes its
-own canonical private materialization store. No installed-state records are
-hand-authored. Captured KTM capability is checked before compilation.
+existing compiler layout. The original Pack outputs are retained for the
+lifecycle migration. The legacy runner currently requires `--dependency-catalog`, which central KTM no longer
+exposes. No installed-state records are hand-authored. Its capability preflight
+fails before compilation until this migration is completed.
 
 `python3 -B scripts/test-published-dependencies.py` exercises sealed local
 fixtures with the CI artifact helper on `PYTHONPATH`. These source tests do not
 compile deliverables, execute foreign native code, publish, or access hardware.
 All existing target coverage and manual publication authority are retained.
 
-The bundled Rust SDK is selected by native target, matching its current 15-target
-release contract. Identical crate archives shared by those targets are staged
-once for Cargo; the same crate identity with different bytes is rejected.
+The gateway requires the Rust SDK to be selected for every native target. This
+15-target requirement is retained, but does not match the current two-target
+SDK release contract; production execution remains held. Identical crate
+archives shared by those targets are staged once for Cargo; the same crate identity with different bytes is rejected.

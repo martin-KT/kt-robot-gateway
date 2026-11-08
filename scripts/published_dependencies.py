@@ -175,7 +175,7 @@ def stage(source, targets, output):
         root, node = store.nodes[tuple(coordinate[k] for k in ('owner', 'name', 'version'))]
         receipt = {'coordinate': coordinate, 'version': coordinate['version'], 'manifestSha256': node['manifest']['sha256'],
                    'targets': sorted(row['targets']), 'candidateProducer': node['candidateProducer'],
-                   'transport': {'indexSha256': module.digest(root / 'index.json'), 'admissionSha256': module.digest(root / 'admitted.json')},
+                   'transport': {'indexSha256': module.digest(root / 'index.json')},
                    'consumer': manifest}
         write(output / 'receipts' / (name + '.json'), receipt)
         selection[name] = {k: v for k, v in receipt.items() if k != 'consumer'}
