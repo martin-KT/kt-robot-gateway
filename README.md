@@ -14,12 +14,13 @@ No command is synthesized on startup. Webcam testing does not actuate a robot.
 
 ## Build and test
 
-The manual release pipeline is **held pending migration**, not current-KTM qualified.
-Its source still uses retired root-level KTM commands and dependency-catalog
-flags, and its 15-target SDK requirement cannot be satisfied by the current
-SDK release's Linux x64/ARM64 allowlist. Do not reduce this gateway's target
-coverage or substitute differently targeted archives. Migrate the complete
-project lifecycle and prepared compiler tools before invoking this publisher.
+Daniel approved the current camera testing/release scope on 2026-12-10 as
+Linux x64 (`linux_20`) and Linux ARM64 (`linux_arm64`) only. This replaces the
+previous 15-target requirement for this package, without changing libkt or SDK
+release matrices or historical archives. Both required targets must be supplied
+by the exact selected dependencies; foreign artifacts are never substituted.
+The existing publisher still needs its current-KTM lifecycle migration and
+local qualification before automatic delivery can be enabled.
 
 The recipe follows `kt-rust-template`: KTM selects and verifies the published
 Rust SDK, Messages and libkt graph; Cargo uses those exact crate artifacts. Both
@@ -48,7 +49,7 @@ The repository and registry package are private. TeamCity builds/tests/packs the
 
 ## Multi-platform builds
 
-The build/Pack matrix follows libkt’s 15 targets. See [PLATFORMS.md](PLATFORMS.md) for runtime-provider and capture-device limits. Use your own runtime document to choose transport; no process code forces SHM. The published release manifest is authoritative for available platforms.
+The build/Pack matrix contains Linux x64 (`linux_20`) and Linux ARM64 (`linux_arm64`) only. See [PLATFORMS.md](PLATFORMS.md) for runtime-provider and capture-device limits. Use your own runtime document to choose transport; no process code forces SHM. The published release manifest is authoritative for available platforms.
 
 Transport is selected exclusively by the runtime document passed through `--runtime`
 (or `KT_RUNTIME`). The bundled `runtime.json` is an SHM example, not a constraint.
@@ -71,12 +72,12 @@ fails before compilation until this migration is completed.
 `python3 -B scripts/test-published-dependencies.py` exercises sealed local
 fixtures with the CI artifact helper on `PYTHONPATH`. These source tests do not
 compile deliverables, execute foreign native code, publish, or access hardware.
-All existing target coverage and manual publication authority are retained.
+The two-target release is explicitly authorized; automatic publication wiring remains a separate qualified delivery step.
 
-The gateway requires the Rust SDK to be selected for every native target. This
-15-target requirement is retained, but does not match the current two-target
-SDK release contract; production execution remains held. Identical crate
-archives shared by those targets are staged once for Cargo; the same crate identity with different bytes is rejected.
+The gateway requires the Rust SDK and libkt for both declared Linux targets.
+Broader upstream releases are allowed without expanding this package’s scope.
+Identical crate archives shared by those targets are staged once for Cargo;
+the same crate identity with different bytes is rejected.
 
 ## Native deployment capability evidence
 

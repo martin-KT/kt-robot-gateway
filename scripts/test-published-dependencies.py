@@ -78,10 +78,10 @@ class Inputs(unittest.TestCase):
 
     def fixtures(self, mutation='none'):
         self.bundle('zlib', '1.2.13+build.1', self.native)
-        self.bundle('libkt', '0.1.4+build.2', self.native[:-1] if mutation == 'target' else self.native,
+        self.bundle('libkt', '0.1.4+build.2', self.native[:-1] if mutation == 'target' else self.native + (['extra_upstream_target'] if mutation == 'broader' else []),
                     dependencies=[{'owner': 'kinematic-trees', 'name': 'zlib', 'version': '1.2.13', 'environments': {t: t for t in self.native}}],
                     broken_inventory=mutation == 'inventory')
-        self.bundle('kt-rust-sdk', '0.1.0+build.3', self.native, crate='fixture-sdk')
+        self.bundle('kt-rust-sdk', '0.1.0+build.3', self.native[:-1] if mutation == 'sdk-target' else self.native, crate='fixture-sdk')
         if mutation != 'missing': self.bundle('kt-messages', '0.1.0+build.4', ['portable'], crate='fixture-messages')
         if mutation == 'corrupt':
             index = json.loads((self.inputs / 'libkt/index.json').read_text())
@@ -117,7 +117,7 @@ class Inputs(unittest.TestCase):
         with self.assertRaises(ValueError): subject.stage(self.source, self.targets, self.output)
 
     def test_rejects_bad_closure_or_bytes(self):
-        for mutation in ('target', 'inventory', 'missing', 'corrupt', 'version', 'extra'):
+        for mutation in ('target', 'sdk-target', 'inventory', 'missing', 'corrupt', 'version', 'extra'):
             with self.subTest(mutation=mutation):
                 # A new independent transport per mutation.
                 old = self.root, self.inputs, self.output
@@ -130,6 +130,21 @@ class Inputs(unittest.TestCase):
                 self.assertFalse((self.output / 'selection.json').exists())
                 self.source.write_bytes(original)
                 self.root, self.inputs, self.output = old
+
+    def test_approved_linux_release_scope(self):
+        self.assertEqual(set(self.native), {'linux_20', 'linux_arm64'})
+        doc = json.loads(self.source.read_text())
+        self.assertEqual({e['name'] for e in doc['runEnvironments']}, set(self.native))
+        for dependency in doc['dependencies']['packages']:
+            if 'environments' in dependency:
+                self.assertEqual(set(dependency['environments']), set(self.native))
+
+    def test_broader_upstream_does_not_expand_release(self):
+        self.fixtures('broader')
+        subject.stage(self.source, self.targets, self.output)
+        selection = json.loads((self.output / 'selection.json').read_text())
+        self.assertEqual(selection['libkt']['targets'], self.native)
+        self.assertFalse((self.output / 'packages/libkt/extra_upstream_target').exists())
 
     def test_rejects_changed_crates_with_same_identity(self):
         packages=self.root/'crate-conflict';packages.mkdir()

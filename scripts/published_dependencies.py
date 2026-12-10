@@ -153,8 +153,8 @@ def stage(source, targets, output):
         if required != (coordinate['version'] if '+build.' in required else coordinate['version'].split('+build.', 1)[0]):
             raise ValueError('source dependency version mismatch')
         manifest = store.package(coordinate)
-        if declaration['name'] in ('libkt', 'kt-rust-sdk') and {e['name'] for e in manifest['runEnvironments']} != targets:
-            raise ValueError('native dependency target matrix differs')
+        if declaration['name'] in ('libkt', 'kt-rust-sdk') and not targets <= {e['name'] for e in manifest['runEnvironments']}:
+            raise ValueError('native dependency is missing a required target')
         for target in sorted(targets):
             environment = target if declaration.get('environmentSelector') == 'target' else declaration.get('environments', {}).get(target)
             if not environment:

@@ -9,3 +9,11 @@ for f in (root/'src').rglob('*.rs'):
     assert all(x not in s for x in ['kt_node::','kt_transport::','kt_common::','kt_robotics::','unsafe impl'])
 assert {d['name'] for d in p['dependencies']['packages']}=={'kt-rust-sdk','kt-messages','libkt'}
 print('SDK-only source boundary passed; this is not runtime qualification')
+
+# Daniel's approved camera testing/release scope (2026-12-10).
+targets=json.loads((root/'scripts/targets.json').read_text())
+assert set(targets)=={e['name'] for e in p['runEnvironments']}=={'linux_20','linux_arm64'}
+for e in p['runEnvironments']:
+    assert e['os']=='linux' and e['arch']==targets[e['name']]['environment']['arch']
+for d in p['dependencies']['packages']:
+    if 'environments' in d: assert set(d['environments'])==set(targets)
