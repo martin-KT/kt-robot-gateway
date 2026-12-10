@@ -706,7 +706,7 @@
       {
         "owner": "kinematic-trees",
         "name": "libkt",
-        "version": "0.1.3",
+        "version": "0.1.4",
         "environmentSelector": "target"
       }
     ],
@@ -747,12 +747,12 @@
     "outputs": [
       {
         "name": "video",
-        "datatype": "kt/common/element_array",
+        "datatype": "[]kt/vision/image_sample",
         "description": "Binary ElementArray<kt/vision/image_sample> containing latest compressed samples per discovered source"
       },
       {
         "name": "video_lan",
-        "datatype": "kt/common/element_array",
+        "datatype": "[]kt/vision/image_sample",
         "description": "Alternate ElementArray<kt/vision/image_sample> output (LAN in the example runtime)"
       },
       {

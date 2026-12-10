@@ -77,3 +77,24 @@ The gateway requires the Rust SDK to be selected for every native target. This
 15-target requirement is retained, but does not match the current two-target
 SDK release contract; production execution remains held. Identical crate
 archives shared by those targets are staged once for Cargo; the same crate identity with different bytes is rejected.
+
+## Native deployment capability evidence
+
+Native-host matrix builds query the **selected libkt** through its frozen,
+inert capability ABI and bind the resulting transport claims to the exact camera
+executable. Pack carries that descriptor in the root package's selected inventory;
+KTM admission never runs the query or starts the application to inspect it.
+The archive audit compares descriptor, executable and build-receipt hashes.
+Cross-target builds remain in the platform matrix but do not borrow host runtime
+claims. A descriptor is build evidence, not a synthetic-video, hardware or Stop
+qualification result; those lifecycle gates remain separate.
+
+Prebuilt Pack artifacts declare the native runtime and retain libkt/Messages as runtime inputs. Rust SDK crates remain compile-input provenance in the matrix receipt; the installed executable does not invoke a Rust adapter or install a compiler. `pack-matrix.py --target linux_20` is a bounded local qualifier; automatic CI still defaults to all targets.
+
+Only ports routed by the supplied runtime are read/written. A receive-only vision deployment needs no fabricated video/status/motor routes; configured-port payload and SDK failures still propagate.
+
+The `video` and `video_lan` ports declare the logical collection type
+`[]kt/vision/image_sample`. Their wire representation remains canonical
+`ElementArray` (`ELAR`) with `kt/vision/image_sample` inner payloads; this binds
+the generated gateway and viewer to the actual element type. No codec, SDK
+callback or transport selection changes with this declaration.

@@ -53,6 +53,11 @@ esac
 if [[ "$matrix_target" == android_* ]]; then flags+=( -L native=/Projects/tmp/compile/unwind ); fi
 export CARGO_ENCODED_RUSTFLAGS=$(IFS=$'\x1f'; echo "${flags[*]}")
 cd "$source_root"
+# The Linux x64 compiler image also qualifies the actual source tests.
+# Other targets remain explicitly cross-compiled, not claimed native-tested.
+if [[ "$matrix_target" == linux_20 ]]; then
+  LD_LIBRARY_PATH="${MATRIX_NATIVE_PATHS}:${LD_LIBRARY_PATH}" cargo test --locked --target "$rust_target"
+fi
 cargo build --release --locked --target "$rust_target"
 exe="${MATRIX_BINARY:?}"
 [[ "$matrix_target" != windows ]] || exe="$exe.exe"

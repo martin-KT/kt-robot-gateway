@@ -6,7 +6,7 @@ root=pathlib.Path(__file__).resolve().parent.parent;inputs=a.inputs.resolve();st
 targets=json.loads((root/'scripts/targets.json').read_text());selected=a.target or list(targets);assert set(selected)<=set(targets)
 patches=json.loads((inputs/'patches.json').read_text());libkt=json.loads((inputs/'receipts/libkt.json').read_text());dependencies={p.stem:json.loads(p.read_text()) for p in (inputs/'receipts').glob('*.json') if '__' not in p.name}
 revision=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
-source={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob('*')) if p.is_file() and '.git' not in p.parts and (p.relative_to(root).parts[0]=='src' or str(p.relative_to(root)) in ('Cargo.toml','Cargo.lock','scripts/build-target.sh','scripts/targets.json','scripts/compile-matrix.py'))}
+source={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob('*')) if p.is_file() and '.git' not in p.parts and (p.relative_to(root).parts[0]=='src' or str(p.relative_to(root)) in ('Cargo.toml','Cargo.lock','scripts/build-target.sh','scripts/targets.json','scripts/compile-matrix.py','scripts/runtime-capabilities.py'))}
 meta=tomllib.loads((root/'Cargo.toml').read_text())['package'];(state/'tmp/cache').mkdir(parents=True,exist_ok=True);(state/'toolchains').mkdir(exist_ok=True)
 def build(target):
  cfg=targets[target];dest=output/target;work=state/'tmp/compile'/meta['name']/target
@@ -53,6 +53,19 @@ def build(target):
     seed=state/directory
     if not seed.exists():subprocess.run(['docker','cp',container+':/Projects/'+directory,str(seed)],check=True)
  finally:subprocess.run(['docker','rm',container],stdout=subprocess.DEVNULL,check=True)
+ # Observe only the selected runtime on its native host, without opening a
+ # process/node. Cross-target packages keep their matrix and claim no host bits.
+ if r.returncode==0:
+  import platform
+  host_arch={'x86_64':'x64','aarch64':'arm64'}.get(platform.machine())
+  if cfg['environment']['os']=='linux' and platform.system()=='Linux' and cfg['environment']['arch']==host_arch:
+   native_dir=inputs/'packages/libkt'/target/env['runtimeExports']['libraryPaths'][0]
+   library=(native_dir/'libkt.so').resolve()
+   assert library.is_relative_to(inputs) and library.is_file(), 'selected runtime library missing'
+   observe_env=os.environ.copy()
+   observe_env['LD_LIBRARY_PATH']=':'.join(str(inputs/p.removeprefix('/inputs/')) for p in native_paths)
+   subprocess.run(['python3',str(root/'scripts/runtime-capabilities.py'),'--binary',str(dest/'bin'/meta['name']),
+      '--library',str(library),'--os','linux','--arch',host_arch,'--output',str(dest/'runtime-capabilities.json')],env=observe_env,check=True)
  files={str(p.relative_to(dest)):hashlib.sha256(p.read_bytes()).hexdigest() for p in dest.rglob('*') if p.is_file()}
  (dest/'receipt.json').write_text(json.dumps({'target':target,'rustTarget':cfg['rustTarget'],'builderImage':image,'builderImageId':imageid,'sourceRevision':revision,'sourceFiles':source,'inputs':json.loads((inputs/'selection.json').read_text()),'exitCode':r.returncode,'files':files},indent=2)+'\n')
  print(('PASS ' if r.returncode==0 else 'FAIL ')+target,flush=True);return r.returncode

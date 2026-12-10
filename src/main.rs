@@ -24,6 +24,9 @@ impl Relay {
             ("proprioception_in", &["proprioception"][..]),
             ("locomotion", &["locomotion_command", "motor_command"][..]),
         ] {
+            if !self.channels.contains(input) {
+                continue;
+            }
             // Read owned SDK messages; payload/source metadata remain callback-independent.
             let messages = ctx.read_raw(input, ReadMode::AllAvailable, 0)?;
             if messages.is_empty() {
@@ -37,14 +40,53 @@ impl Relay {
                     message.payload(),
                 )?;
             }
-            let payload = self.output(input)?;
-            for output in outputs {
-                ctx.write_raw(output, &payload)?;
+            if input == "vision" {
+                // Logical []ImageSample outputs are source-aware SDK channels.
+                // libkt owns collection framing for the selected transport.
+                for (source, payload) in &self.video {
+                    for output in outputs {
+                        if self.channels.contains(*output) {
+                            ctx.write_raw_from(output, source, payload)?;
+                        }
+                    }
+                }
+            } else {
+                let payload = self.output(input)?;
+                for output in outputs {
+                    if self.channels.contains(*output) {
+                        ctx.write_raw(output, &payload)?;
+                    }
+                }
             }
         }
-        ctx.write_raw("status", &self.status()?)?;
+        if self.channels.contains("status") {
+            ctx.write_raw("status", &self.status()?)?;
+        }
         Ok(())
     }
+}
+
+// The supplied runtime owns route selection. Optional package ports need not
+// be routed; never invent transports just to satisfy an unused relay branch.
+fn configured_relay(runtime: &std::path::Path) -> Result<Relay> {
+    let doc: serde_json::Value = serde_json::from_slice(&std::fs::read(runtime)?)?;
+    let transports = doc["transport"]
+        .as_object()
+        .context("runtime transport must be an object")?;
+    let mut relay = Relay::default();
+    for transport in transports.values() {
+        if let Some(routes) = transport.get("routes") {
+            relay.channels.extend(
+                routes
+                    .as_object()
+                    .context("runtime routes must be an object")?
+                    .keys()
+                    .cloned(),
+            );
+        }
+    }
+    // Canonical SDK/libkt still validates every route, direction and payload.
+    Ok(relay)
 }
 
 fn paths(args: impl IntoIterator<Item = String>) -> Result<(PathBuf, PathBuf)> {
@@ -89,7 +131,8 @@ fn paths(args: impl IntoIterator<Item = String>) -> Result<(PathBuf, PathBuf)> {
 #[tokio::main]
 async fn main() -> Result<()> {
     let (package, runtime) = paths(env::args().skip(1))?;
-    sdk_runtime::run(&package, &runtime, Relay::default(), None).await
+    let relay = configured_relay(&runtime)?;
+    sdk_runtime::run(&package, &runtime, relay, None).await
 }
 
 #[cfg(test)]

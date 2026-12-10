@@ -78,7 +78,7 @@ class Inputs(unittest.TestCase):
 
     def fixtures(self, mutation='none'):
         self.bundle('zlib', '1.2.13+build.1', self.native)
-        self.bundle('libkt', '0.1.3+build.2', self.native[:-1] if mutation == 'target' else self.native,
+        self.bundle('libkt', '0.1.4+build.2', self.native[:-1] if mutation == 'target' else self.native,
                     dependencies=[{'owner': 'kinematic-trees', 'name': 'zlib', 'version': '1.2.13', 'environments': {t: t for t in self.native}}],
                     broken_inventory=mutation == 'inventory')
         self.bundle('kt-rust-sdk', '0.1.0+build.3', self.native, crate='fixture-sdk')
@@ -99,7 +99,7 @@ class Inputs(unittest.TestCase):
         self.assertEqual(before, {str(p.relative_to(self.inputs)): subject.sha(p.read_bytes()) for p in self.inputs.rglob('*') if p.is_file()})
         selection = json.loads((self.output / 'selection.json').read_text())
         self.assertEqual(set(selection), {'libkt', 'zlib', 'kt-rust-sdk', 'kt-messages'})
-        self.assertEqual(selection['libkt']['version'], '0.1.3+build.2')
+        self.assertEqual(selection['libkt']['version'], '0.1.4+build.2')
         self.assertEqual(selection['libkt']['targets'], self.native)
         self.assertFalse(list(self.inputs.rglob('admitted.json')))
         for name, receipt in selection.items():

@@ -7,12 +7,13 @@ use kt_messages::raw::{
     vision_sample_generated::kt::messages::vision_sample as vision,
 };
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
 pub struct Relay {
-    video: BTreeMap<String, Vec<u8>>,
+    pub(crate) channels: BTreeSet<String>,
+    pub(crate) video: BTreeMap<String, Vec<u8>>,
     metrics: BTreeMap<String, Vec<u8>>,
     proprioception: BTreeMap<String, Vec<u8>>,
     command: Vec<u8>,
@@ -30,6 +31,7 @@ impl Default for Relay {
                 .unwrap_or(default)
         };
         Self {
+            channels: BTreeSet::new(),
             video: BTreeMap::new(),
             metrics: BTreeMap::new(),
             proprioception: BTreeMap::new(),
@@ -100,7 +102,6 @@ impl Relay {
 
     pub fn output(&self, channel: &str) -> Result<Vec<u8>> {
         match channel {
-            "vision" => collection("kt/vision/image_sample", &self.video),
             "metrics_in" => collection("kt/observability/node_metrics", &self.metrics),
             "locomotion" => Ok(self.command.clone()),
             "proprioception_in" => {
@@ -197,14 +198,12 @@ mod tests {
         let b = image(b"camera-b");
         r.accept("vision", "cam-b", &b).unwrap();
         r.accept("vision", "cam-a", &a).unwrap();
-        let bytes = r.output("vision").unwrap();
-        let sample = elements::root_as_element_array(&bytes).unwrap();
-        assert_eq!(sample.element_datatype(), Some("kt/vision/image_sample"));
-        let items = sample.elements().unwrap();
-        assert_eq!(items.len(), 2);
-        assert_eq!(items.get(0).source_id(), Some("cam-a"));
-        assert_eq!(items.get(0).payload().unwrap().bytes(), a);
-        assert_eq!(items.get(1).payload().unwrap().bytes(), b);
+        assert_eq!(
+            r.video.keys().cloned().collect::<Vec<_>>(),
+            ["cam-a", "cam-b"]
+        );
+        assert_eq!(r.video["cam-a"], a);
+        assert_eq!(r.video["cam-b"], b);
     }
     #[test]
     fn video_batch_does_not_replay_other_cameras() {
@@ -213,10 +212,8 @@ mod tests {
         r.accept("vision", "b", &image(b"first-b")).unwrap();
         r.begin_batch("vision");
         r.accept("vision", "a", &image(b"next-a")).unwrap();
-        let bytes = r.output("vision").unwrap();
-        let array = elements::root_as_element_array(&bytes).unwrap();
-        assert_eq!(array.elements().unwrap().len(), 1);
-        assert_eq!(array.elements().unwrap().get(0).source_id(), Some("a"));
+        assert_eq!(r.video.len(), 1);
+        assert_eq!(r.video["a"], image(b"next-a"));
         assert_eq!(r.last_video.len(), 2);
     }
 
@@ -224,7 +221,7 @@ mod tests {
     fn rejected_samples_do_not_replace_valid_state() {
         let mut r = Relay::default();
         r.accept("vision", "cam", &image(b"valid")).unwrap();
-        let before = r.output("vision").unwrap();
+        let before = r.video.clone();
         for (ch, id) in [
             ("vision", "cam"),
             ("metrics_in", "cam"),
@@ -235,7 +232,7 @@ mod tests {
         ] {
             assert!(r.accept(ch, id, b"bad").is_err());
         }
-        assert_eq!(r.output("vision").unwrap(), before);
+        assert_eq!(r.video, before);
     }
     #[test]
     fn motor_relay_does_not_reencode_commands() {

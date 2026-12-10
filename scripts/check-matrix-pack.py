@@ -17,6 +17,16 @@ for a in archives:
   bins=[x for x in t.getmembers() if x.isfile() and x.name.startswith('bin/')];assert len(bins)==1
   data=t.extractfile(bins[0]).read();digest=hashlib.sha256(data).hexdigest();assert expected['files'][bins[0].name]==digest
   magic=data[:4];os=targets[env]['environment']['os'];assert (magic==b'\x7fELF' if os in ('linux','android') else data[:2]==b'MZ' if os=='windows' else magic in (b'\xcf\xfa\xed\xfe',b'\xfe\xed\xfa\xcf')),(env,magic)
+  exports=next(e for e in c['runEnvironments'] if e['name']==env).get('runtimeExports',{}).get('descriptors',[])
+  capabilities=[e for e in exports if e.get('kind')=='runtime-capabilities']
+  if 'runtime-capabilities.json' in expected['files']:
+   assert capabilities==[{'kind':'runtime-capabilities','path':'runtime-capabilities.json','schemaId':'https://schemas.kinematictrees.com/kt_runtime_capabilities_v1.schema'}]
+   raw=t.extractfile('runtime-capabilities.json').read()
+   assert hashlib.sha256(raw).hexdigest()==expected['files']['runtime-capabilities.json']
+   declaration=json.loads(raw)
+   assert declaration['executable']=={'path':bins[0].name,'sha256':digest}
+   assert declaration['target']=={'os':targets[env]['environment']['os'],'arch':targets[env]['environment']['arch']}
+  else:assert not capabilities, 'cross-target archive borrowed host capability claims'
   qualified[env]={'binary':bins[0].name,'binarySha256':digest,'rustTarget':targets[env]['rustTarget']}
 q={'processPack':'passed','sourceFilesExact':True,'packageName':m['metadata']['name'],'platform':'linux_20',**qualified['linux_20'],'targets':qualified,'nativeExecution':['linux_20'],'foreignTargets':'cross-compiled and Pack-audited; not native execution claims'}
 q['nativeAuditScope']=json.loads((pack/'pack-evidence.json').read_text())['nativeAuditScope']
