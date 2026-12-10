@@ -57,27 +57,31 @@ A different supported runtime may use HTTP/LAN/other SDK transports without reco
 Transport changes take effect when starting with that document; this process does not
 add a custom runtime-file watcher or bypass SDK validation.
 
-## CI artifact inputs
+## CI artifact inputs and publication
 
-The manual CI candidate/publication job admits exact successful TeamCity
-publications for `libkt`, `kt-rust-sdk` and `kt-messages`, including their exact
-transitive target bindings. `matrix-inputs.py` requires `KT_CI_PACKAGE_INPUTS`
-and `KT_CI_ARTIFACT_HELPER`; it has no registry or installed-store fallback.
-All native target archives and inventories are verified before extracting the
-existing compiler layout. The original Pack outputs are retained for the
-lifecycle migration. The legacy runner currently requires `--dependency-catalog`, which central KTM no longer
-exposes. No installed-state records are hand-authored. Its capability preflight
-fails before compilation until this migration is completed.
+The existing private TeamCity publisher consumes exact successful `libkt`,
+`kt-rust-sdk` and `kt-messages` artifacts, including their transitive closure.
+Source commits and successful declared dependency publications trigger it.
+`matrix-inputs.py` requires `KT_CI_PACKAGE_INPUTS` and `KT_CI_ARTIFACT_HELPER`;
+there is no registry or installed-store fallback for compilation.
 
-`python3 -B scripts/test-published-dependencies.py` exercises sealed local
-fixtures with the CI artifact helper on `PYTHONPATH`. These source tests do not
-compile deliverables, execute foreign native code, publish, or access hardware.
-The two-target release is explicitly authorized; automatic publication wiring remains a separate qualified delivery step.
+The four source-owned `scripts/delivery/*.sh` gates compile both approved Linux
+targets, create a normal prebuilt KTM project, Pack it offline against the exact
+original dependency releases, check it and compare every released binary to its
+compiler receipt. Linux x64 unit tests run in its compiler image; ARM64 is
+cross-compiled and audited, not claimed native-executed. No physical camera runs.
 
-The gateway requires the Rust SDK and libkt for both declared Linux targets.
-Broader upstream releases are allowed without expanding this package’s scope.
-Identical crate archives shared by those targets are staged once for Cargo;
-the same crate identity with different bytes is rejected.
+Pack state stays in `work/pack-input` under the same service user and checkout.
+The shared CI publisher seals that project and its exact candidate, publishes
+once with private visibility, and reconciles the immutable release. Publication
+never recreates Pack state, rebuilds, copies credentials or uses manifest-only
+upload. The central current KTM is selected afresh for each job and recorded,
+not pinned to an ongoing fixed build. Both Linux x64 and ARM64 are required.
+
+`test-published-dependencies.py` and `test-ci-delivery.py` check exact artifact
+admission and failure handling. These fixtures do not establish release or
+installed acceptance. Registry-backed consumer verification remains a separate
+read-only delivery gate after publication.
 
 ## Native deployment capability evidence
 

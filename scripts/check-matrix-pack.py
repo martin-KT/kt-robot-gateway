@@ -2,7 +2,7 @@
 """Compare sealed archives with all qualified binaries and source runtime files."""
 import hashlib,json,pathlib,tarfile
 r=pathlib.Path(__file__).resolve().parent.parent;m=json.loads((r/'package.ktm.json').read_text())
-targets=json.loads((r/'scripts/targets.json').read_text());pack=r/'work/process-pack'/m['metadata']['version']
+targets=json.loads((r/'scripts/targets.json').read_text());pack=r/'work/pack-input/_pack/result/candidate'
 release=json.loads((pack/'package.ktm.json').read_text());archives=release['distribution']['packages']
 assert len(archives)==len(targets) and {a['environment'] for a in archives}==set(targets)
 qualified={}
@@ -28,7 +28,7 @@ for a in archives:
    assert declaration['target']=={'os':targets[env]['environment']['os'],'arch':targets[env]['environment']['arch']}
   else:assert not capabilities, 'cross-target archive borrowed host capability claims'
   qualified[env]={'binary':bins[0].name,'binarySha256':digest,'rustTarget':targets[env]['rustTarget']}
-q={'processPack':'passed','sourceFilesExact':True,'packageName':m['metadata']['name'],'platform':'linux_20',**qualified['linux_20'],'targets':qualified,'nativeExecution':['linux_20'],'foreignTargets':'cross-compiled and Pack-audited; not native execution claims'}
-q['nativeAuditScope']=json.loads((pack/'pack-evidence.json').read_text())['nativeAuditScope']
+q={'processPack':'passed','sourceFilesExact':True,'packageName':m['metadata']['name'],'platform':'linux_20',**qualified['linux_20'],'targets':qualified,'nativeUnitTests':['linux_20'],'applicationExecution':False,'foreignTargets':'cross-compiled and Pack-audited; not native execution claims'}
+q['nativeAuditScope']=json.loads((pack/'release-evidence.json').read_text())['nativeAuditScope']
 (r/'work/qualification.json').write_text(json.dumps(q,indent=2)+'\n')
 print('All '+str(len(targets))+' target archives match qualified native builds')

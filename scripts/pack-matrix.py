@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Project verified native builds into a single immutable multi-target process Pack."""
-import argparse,hashlib,json,pathlib,shutil,subprocess,tomllib
-p=argparse.ArgumentParser();p.add_argument('--builds',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);p.add_argument('--target',action='append',help='Bounded local qualification; CI defaults to the complete matrix');a=p.parse_args()
+import argparse,hashlib,json,pathlib,re,shutil,subprocess,tomllib
+p=argparse.ArgumentParser();p.add_argument('--build-id',required=True);p.add_argument('--builds',required=True,type=pathlib.Path);p.add_argument('--output',required=True,type=pathlib.Path);p.add_argument('--target',action='append',help='Bounded local qualification; CI defaults to the complete matrix');a=p.parse_args()
 root=pathlib.Path(__file__).resolve().parent.parent;targets=json.loads((root/'scripts/targets.json').read_text());name=tomllib.loads((root/'Cargo.toml').read_text())['package']['name']
 selected=a.target or list(targets);assert selected and len(set(selected))==len(selected) and set(selected)<=set(targets)
 targets={name:targets[name] for name in selected}
 doc=json.loads((root/'package.ktm.json').read_text())
+assert re.fullmatch(r'[1-9][0-9]*',a.build_id), 'positive publishing build identity required'
+doc['metadata']['version']=doc['metadata']['version'].split('+',1)[0]+'+build.'+a.build_id
 doc['runEnvironments']=[e for e in doc['runEnvironments'] if e['name'] in targets]
 # The artifact is a compiled executable, not Rust source for an SDK adapter.
 # Source SDK crates are statically linked; preserve their provenance in the
