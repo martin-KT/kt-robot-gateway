@@ -24,11 +24,12 @@ impl Relay {
             ("proprioception_in", &["proprioception"][..]),
             ("locomotion", &["locomotion_command", "motor_command"][..]),
         ] {
-            if !self.channels.contains(input) {
+            // Route membership belongs to the live runtime, not a startup JSON
+            // snapshot. The SDK validates declared names before reaching libkt.
+            let Some(messages) = optional_route(ctx.read_raw(input, ReadMode::AllAvailable, 0))?
+            else {
                 continue;
-            }
-            // Read owned SDK messages; payload/source metadata remain callback-independent.
-            let messages = ctx.read_raw(input, ReadMode::AllAvailable, 0)?;
+            };
             if messages.is_empty() {
                 continue;
             }
@@ -45,48 +46,29 @@ impl Relay {
                 // libkt owns collection framing for the selected transport.
                 for (source, payload) in &self.video {
                     for output in outputs {
-                        if self.channels.contains(*output) {
-                            ctx.write_raw_from(output, source, payload)?;
-                        }
+                        optional_route(ctx.write_raw_from(output, source, payload))?;
                     }
                 }
             } else {
                 let payload = self.output(input)?;
                 for output in outputs {
-                    if self.channels.contains(*output) {
-                        ctx.write_raw(output, &payload)?;
-                    }
+                    optional_route(ctx.write_raw(output, &payload))?;
                 }
             }
         }
-        if self.channels.contains("status") {
-            ctx.write_raw("status", &self.status()?)?;
-        }
+        optional_route(ctx.write_raw("status", &self.status()?))?;
         Ok(())
     }
 }
 
-// The supplied runtime owns route selection. Optional package ports need not
-// be routed; never invent transports just to satisfy an unused relay branch.
-fn configured_relay(runtime: &std::path::Path) -> Result<Relay> {
-    let doc: serde_json::Value = serde_json::from_slice(&std::fs::read(runtime)?)?;
-    let transports = doc["transport"]
-        .as_object()
-        .context("runtime transport must be an object")?;
-    let mut relay = Relay::default();
-    for transport in transports.values() {
-        if let Some(routes) = transport.get("routes") {
-            relay.channels.extend(
-                routes
-                    .as_object()
-                    .context("runtime routes must be an object")?
-                    .keys()
-                    .cloned(),
-            );
-        }
+// KT_STATUS_NOT_FOUND is the existing libkt result for a declared but currently
+// unrouted channel. Payload, shape, permission and lifecycle errors remain fatal.
+fn optional_route<T>(result: kt_sdk::Result<T>) -> kt_sdk::Result<Option<T>> {
+    match result {
+        Ok(value) => Ok(Some(value)),
+        Err(error) if error.native_status() == Some(6) => Ok(None),
+        Err(error) => Err(error),
     }
-    // Canonical SDK/libkt still validates every route, direction and payload.
-    Ok(relay)
 }
 
 fn paths(args: impl IntoIterator<Item = String>) -> Result<(PathBuf, PathBuf)> {
@@ -131,13 +113,38 @@ fn paths(args: impl IntoIterator<Item = String>) -> Result<(PathBuf, PathBuf)> {
 #[tokio::main]
 async fn main() -> Result<()> {
     let (package, runtime) = paths(env::args().skip(1))?;
-    let relay = configured_relay(&runtime)?;
+    let relay = Relay::default();
     sdk_runtime::run(&package, &runtime, relay, None).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn optional_route_ignores_only_runtime_unrouted_status() {
+        use kt_sdk::{Error, ErrorCategory};
+        assert_eq!(optional_route(Ok(41)).unwrap(), Some(41));
+        assert_eq!(
+            optional_route::<()>(Err(
+                Error::new(ErrorCategory::Native, "unrouted").with_native(6, 6)
+            ))
+            .unwrap(),
+            None
+        );
+        for status in [1, 2, 3, 4, 5, 7, 8, 9] {
+            let error = Error::new(ErrorCategory::Native, "failure").with_native(status, status);
+            assert_eq!(
+                optional_route::<()>(Err(error))
+                    .unwrap_err()
+                    .native_status(),
+                Some(status)
+            );
+        }
+        assert!(
+            optional_route::<()>(Err(Error::new(ErrorCategory::PayloadDecode, "bad payload")))
+                .is_err()
+        );
+    }
     #[test]
     fn unsupported_legacy_modes_and_options_reject_before_runtime() {
         for args in [

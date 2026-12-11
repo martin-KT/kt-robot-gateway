@@ -19,8 +19,8 @@ Linux x64 (`linux_20`) and Linux ARM64 (`linux_arm64`) only. This replaces the
 previous 15-target requirement for this package, without changing libkt or SDK
 release matrices or historical archives. Both required targets must be supplied
 by the exact selected dependencies; foreign artifacts are never substituted.
-The existing publisher still needs its current-KTM lifecycle migration and
-local qualification before automatic delivery can be enabled.
+The private publisher uses the normal current-KTM lifecycle described below;
+publication and installed acceptance remain separate checks.
 
 The recipe follows `kt-rust-template`: KTM selects and verifies the published
 Rust SDK, Messages and libkt graph; Cargo uses those exact crate artifacts. Both
@@ -54,8 +54,11 @@ The build/Pack matrix contains Linux x64 (`linux_20`) and Linux ARM64 (`linux_ar
 Transport is selected exclusively by the runtime document passed through `--runtime`
 (or `KT_RUNTIME`). The bundled `runtime.json` is an SHM example, not a constraint.
 A different supported runtime may use HTTP/LAN/other SDK transports without recompiling.
-Transport changes take effect when starting with that document; this process does not
-add a custom runtime-file watcher or bypass SDK validation.
+The process queries declared ports through the SDK on every tick. A declared but
+currently unrouted port is optional; every other runtime or payload error remains
+a failure. A supervising runtime may apply a supported route delta without
+restarting this process. The process adds no file watcher, route cache or transport
+fallback, and does not bypass SDK validation.
 
 ## CI artifact inputs and publication
 

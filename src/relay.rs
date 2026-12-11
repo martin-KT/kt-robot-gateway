@@ -7,12 +7,11 @@ use kt_messages::raw::{
     vision_sample_generated::kt::messages::vision_sample as vision,
 };
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeMap,
     time::{Instant, SystemTime, UNIX_EPOCH},
 };
 
 pub struct Relay {
-    pub(crate) channels: BTreeSet<String>,
     pub(crate) video: BTreeMap<String, Vec<u8>>,
     metrics: BTreeMap<String, Vec<u8>>,
     proprioception: BTreeMap<String, Vec<u8>>,
@@ -31,7 +30,6 @@ impl Default for Relay {
                 .unwrap_or(default)
         };
         Self {
-            channels: BTreeSet::new(),
             video: BTreeMap::new(),
             metrics: BTreeMap::new(),
             proprioception: BTreeMap::new(),
