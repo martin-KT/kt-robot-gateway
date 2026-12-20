@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "robot-driver-gateway.routes.v1",
+  "schemaVersion": "kt-robot-gateway.routes.v1",
   "description": "Gateway route catalog. generate_gateway_routes.py emits src/generated_routes.rs. Delivery class is gateway policy (not in kt_messages). file_identifier values match kt_messages/toolchain/python_datatypes.json.",
   "routes": [
     {

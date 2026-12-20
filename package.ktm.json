@@ -1,7 +1,7 @@
 {
   "schemaVersion": "4",
   "metadata": {
-    "name": "robot-driver-gateway",
+    "name": "kt-robot-gateway",
     "namespace": "martin-kt",
     "version": "0.2.0",
     "description": "Live aggregation and command relay using the canonical Rust SDK.",
@@ -16,7 +16,7 @@
     ],
     "repository": {
       "type": "git",
-      "url": "https://github.com/Kinematic-Trees-Packages/robot-driver-gateway.git"
+      "url": "https://github.com/martin-KT/kt-robot-gateway.git"
     }
   },
   "runEnvironments": [

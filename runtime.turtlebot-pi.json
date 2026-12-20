@@ -65,7 +65,7 @@
         },
         "locomotion_out": {
           "mode": "publisher",
-          "service": "kt/martin-kt/robot-driver-gateway/locomotion_out"
+          "service": "kt/martin-kt/kt-robot-gateway/locomotion_out"
         }
       }
     },

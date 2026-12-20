@@ -1,6 +1,6 @@
-# robot-driver-gateway
+# kt-robot-gateway
 
-A standalone Rust SDK process that aggregates robot I/O and forwards commands. Package identity is `martin-kt/robot-driver-gateway`. It uses public `kt-rust-sdk` APIs and canonical `kt-messages` types. Transport (SHM, LAN, HTTP, or another SDK provider) is chosen by the runtime document, not by this process.
+A standalone Rust SDK process that aggregates robot I/O and forwards commands. Package identity is `martin-kt/kt-robot-gateway`. It uses public `kt-rust-sdk` APIs and canonical `kt-messages` types. Transport (SHM, LAN, HTTP, or another SDK provider) is chosen by the runtime document, not by this process.
 
 The route table is generated from [`scripts/gateway_routes.json`](scripts/gateway_routes.json) into [`src/generated_routes.rs`](src/generated_routes.rs) by [`scripts/generate_gateway_routes.py`](scripts/generate_gateway_routes.py). Confirm the generated files and `package.ktm.json` dataflow with [`scripts/check-generated-routes.py`](scripts/check-generated-routes.py).
 

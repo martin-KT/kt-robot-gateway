@@ -22,7 +22,7 @@ The video subscriber requests a two-sample SHM buffer, matching video-source-nod
 The previous four-vs-two mismatch opened the runtime but did not deliver frames.
 
 ## Registry identity
-The repository and package are now `robot-driver-gateway`. The native executable and default runtime node ID remain `robot_driver` to preserve existing deployments. Historical `robot-driver` releases are unchanged.
+The repository and package are now `kt-robot-gateway`. The native executable and default runtime node ID remain `robot_driver` to preserve existing deployments. Historical `robot-driver` and `robot-driver-gateway` releases are unchanged.
 
 ## Event-driven route contract
 
