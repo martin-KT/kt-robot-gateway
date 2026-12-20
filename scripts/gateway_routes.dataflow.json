@@ -1,0 +1,132 @@
+{
+  "inputs": [
+    {
+      "name": "vision_in",
+      "datatype": "[]kt/vision/image_sample",
+      "description": "Logical multi-source ImageSample input; transport and codecs come from runtime configuration",
+      "required": false
+    },
+    {
+      "name": "metrics_in",
+      "datatype": "[]kt/observability/node_metrics",
+      "description": "Globbed node metrics samples from all live pipeline nodes",
+      "required": false
+    },
+    {
+      "name": "proprioception_in",
+      "datatype": "[]kt/proprioception/proprioception_sample",
+      "description": "Multi-source proprioception samples to merge",
+      "required": false
+    },
+    {
+      "name": "locomotion_in",
+      "datatype": "kt/motor/motor_sample",
+      "description": "Locomotion MotorSample command input",
+      "required": false
+    },
+    {
+      "name": "exteroception_in",
+      "datatype": "[]kt/exteroception/exteroception_sample",
+      "description": "Multi-source exteroception (e.g. lidar and IMU distinguished by source id)",
+      "required": false
+    },
+    {
+      "name": "interoception_in",
+      "datatype": "[]kt/interoception/interoception_sample",
+      "description": "Multi-source interoception (e.g. battery)",
+      "required": false
+    },
+    {
+      "name": "state_estimate_in",
+      "datatype": "[]kt/state/robot_state_estimate",
+      "description": "Multi-source robot state estimates",
+      "required": false
+    },
+    {
+      "name": "transform_tree_in",
+      "datatype": "[]kt/state/transform_tree_sample",
+      "description": "Multi-source transform trees",
+      "required": false
+    },
+    {
+      "name": "audio_in",
+      "datatype": "[]kt/audition/audio_sample",
+      "description": "Multi-source AudioSample input; transport and codecs come from runtime configuration",
+      "required": false
+    },
+    {
+      "name": "aux_command_in",
+      "datatype": "kt/command/command",
+      "description": "Auxiliary string Command (not MotorSample locomotion safety)",
+      "required": false
+    },
+    {
+      "name": "tactile_in",
+      "datatype": "[]kt/tactile/tactile_sample",
+      "description": "Multi-source TactileSample input (pressure, bumper, force, torque)",
+      "required": false
+    }
+  ],
+  "outputs": [
+    {
+      "name": "vision_out",
+      "datatype": "[]kt/vision/image_sample",
+      "description": "Source-tagged ImageSample outputs; libkt owns collection framing"
+    },
+    {
+      "name": "metrics_out",
+      "datatype": "kt/common/element_array",
+      "description": "Process-framed ElementArray of node_metrics (element_datatype kt/observability/node_metrics)"
+    },
+    {
+      "name": "proprioception_out",
+      "datatype": "kt/proprioception/proprioception_sample",
+      "description": "Lossless field-concat merge of parts/effectors/objects/raw_joints/arm_safety; workspace_byte_array last-non-empty wins"
+    },
+    {
+      "name": "locomotion_out",
+      "datatype": "kt/motor/motor_sample",
+      "description": "Accepted MotorSample (byte passthrough) or explicit stale-timeout zero"
+    },
+    {
+      "name": "exteroception_out",
+      "datatype": "[]kt/exteroception/exteroception_sample",
+      "description": "Source-tagged ExteroceptionSample stream; never replays cached samples"
+    },
+    {
+      "name": "interoception_out",
+      "datatype": "[]kt/interoception/interoception_sample",
+      "description": "Latest InteroceptionSample per source; published on change only"
+    },
+    {
+      "name": "state_estimate_out",
+      "datatype": "[]kt/state/robot_state_estimate",
+      "description": "Latest RobotStateEstimate per source; published on change only"
+    },
+    {
+      "name": "transform_tree_out",
+      "datatype": "[]kt/state/transform_tree_sample",
+      "description": "Latest TransformTreeSample per source; published on change only"
+    },
+    {
+      "name": "audio_out",
+      "datatype": "[]kt/audition/audio_sample",
+      "description": "Source-tagged AudioSample stream; never replays cached samples"
+    },
+    {
+      "name": "aux_command_out",
+      "datatype": "kt/command/command",
+      "description": "Latest Command; published on change only"
+    },
+    {
+      "name": "tactile_out",
+      "datatype": "[]kt/tactile/tactile_sample",
+      "description": "Source-tagged TactileSample stream; never replays cached samples"
+    },
+    {
+      "name": "status",
+      "datatype": "kt/common/blob_sample",
+      "description": "BlobSample.text is a JSON array of per-lane per-source liveness records (lane, stream_id, label, status, last_ok_ms_ago, last_error)"
+    }
+  ]
+}

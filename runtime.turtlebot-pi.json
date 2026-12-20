@@ -1,0 +1,205 @@
+{
+  "schemaVersion": "4",
+  "id": "robot_driver_turtlebot_pi",
+  "package": "./package.ktm.json",
+  "execution": {
+    "algorithm": {
+      "mode": "fixed_rate",
+      "frequencyHz": 50
+    }
+  },
+  "transport": {
+    "kt_shm": {
+      "routes": {
+        "vision_in": {
+          "mode": "client",
+          "service": "kt/video/*",
+          "wire": {
+            "shape": "element"
+          },
+          "source": {
+            "from": "glob_capture"
+          },
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 16777216,
+          "discoveryIntervalMs": 1000
+        },
+        "proprioception_in": {
+          "mode": "client",
+          "service": "kt/proprioception/*",
+          "wire": {
+            "shape": "element"
+          },
+          "source": {
+            "from": "glob_capture"
+          },
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 1048576,
+          "discoveryIntervalMs": 1000
+        },
+        "exteroception_in": {
+          "mode": "client",
+          "service": "kt/exteroception/*",
+          "wire": {
+            "shape": "element"
+          },
+          "source": {
+            "from": "glob_capture"
+          },
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 1048576,
+          "discoveryIntervalMs": 1000
+        },
+        "interoception_in": {
+          "mode": "client",
+          "service": "kt/interoception/*",
+          "wire": {
+            "shape": "element"
+          },
+          "source": {
+            "from": "glob_capture"
+          },
+          "subscriberBufferSize": 2,
+          "maxSampleSize": 262144,
+          "discoveryIntervalMs": 1000
+        },
+        "locomotion_out": {
+          "mode": "publisher",
+          "service": "kt/martin-kt/robot-driver-gateway/locomotion_out"
+        }
+      }
+    },
+    "kt_lan": {
+      "bind": {
+        "interface": "0.0.0.0",
+        "port": 47889
+      },
+      "routes": {
+        "locomotion_in": {
+          "mode": "server",
+          "wire": {
+            "channel": "locomotion"
+          }
+        },
+        "proprioception_out": {
+          "mode": "server",
+          "wire": {
+            "channel": "proprioception"
+          }
+        },
+        "vision_out": {
+          "mode": "server",
+          "wire": {
+            "channel": "video"
+          }
+        },
+        "exteroception_out": {
+          "mode": "server",
+          "wire": {
+            "channel": "exteroception"
+          }
+        },
+        "interoception_out": {
+          "mode": "server",
+          "wire": {
+            "channel": "interoception"
+          }
+        }
+      }
+    }
+  },
+  "channelDefaults": [
+    {
+      "match": {
+        "direction": "input",
+        "transport": "kt_shm"
+      },
+      "buffer": {
+        "capacity": 4,
+        "treatment": "drop_old"
+      }
+    },
+    {
+      "match": {
+        "direction": "input",
+        "transport": "kt_lan"
+      },
+      "buffer": {
+        "capacity": 4,
+        "treatment": "drop_old"
+      }
+    }
+  ],
+  "channelOverrides": {
+    "vision_in": {
+      "codec": {
+        "decode": "passthrough"
+      },
+      "buffer": {
+        "capacity": 2,
+        "treatment": "drop_old"
+      }
+    },
+    "exteroception_in": {
+      "codec": {
+        "decode": "passthrough"
+      },
+      "buffer": {
+        "capacity": 2,
+        "treatment": "drop_old"
+      }
+    },
+    "proprioception_in": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "interoception_in": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "locomotion_in": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "locomotion_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "proprioception_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "vision_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "exteroception_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "interoception_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "status": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    }
+  },
+  "config": {
+    "command": {
+      "stale_timeout_ms": 250,
+      "max_linear_m_s": 0.26,
+      "max_angular_rad_s": 1.82
+    }
+  }
+}

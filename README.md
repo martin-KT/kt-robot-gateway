@@ -1,108 +1,115 @@
 # robot-driver-gateway
 
-A clean Rust SDK process for live aggregation and command forwarding. Uses only
-`kt-rust-sdk` public APIs and canonical `kt-messages` types; no private runtime.
+A standalone Rust SDK process that aggregates robot I/O and forwards commands. Package identity is `martin-kt/robot-driver-gateway`. It uses public `kt-rust-sdk` APIs and canonical `kt-messages` types. Transport (SHM, LAN, HTTP, or another SDK provider) is chosen by the runtime document, not by this process.
 
-- `vision` → `video` / `video_lan`: new source-tagged image samples per tick in ElementArray.
-- `metrics_in` → `metrics` / `metrics_lan`: latest metrics per source in ElementArray.
-- `proprioception_in` → `proprioception`: combined raw joint list.
-- `locomotion` → `locomotion_command` / `motor_command`: unmodified motor payload.
-- `status`: source liveness JSON. No fabricated endpoint or clock-sync metadata.
+The route table is generated from [`scripts/gateway_routes.json`](scripts/gateway_routes.json) into [`src/generated_routes.rs`](src/generated_routes.rs) by [`scripts/generate_gateway_routes.py`](scripts/generate_gateway_routes.py). Confirm the generated files and `package.ktm.json` dataflow with [`scripts/check-generated-routes.py`](scripts/check-generated-routes.py).
 
-Malformed input fails the SDK callback; it is not forwarded or silently accepted.
-No command is synthesized on startup. Webcam testing does not actuate a robot.
+## Ports
+
+Every data port is named `*_in` or `*_out`. All ports are optional: a declared port that the runtime leaves unrouted is skipped. Payload, shape, permission, and lifecycle errors still fail the step.
+
+A leading `[]` is a multi-source collection. libkt owns collection framing on those channels.
+
+### Inputs
+
+| Port | Datatype | Class | File id |
+| --- | --- | --- | --- |
+| `vision_in` | `[]kt/vision/image_sample` | stream | `VSM1` |
+| `metrics_in` | `[]kt/observability/node_metrics` | collect | `NMET` |
+| `proprioception_in` | `[]kt/proprioception/proprioception_sample` | merge | `PROP` |
+| `locomotion_in` | `kt/motor/motor_sample` | command | `MOTR` |
+| `exteroception_in` | `[]kt/exteroception/exteroception_sample` | stream | `EXTR` |
+| `interoception_in` | `[]kt/interoception/interoception_sample` | snapshot | `INTR` |
+| `state_estimate_in` | `[]kt/state/robot_state_estimate` | snapshot | `RSTE` |
+| `transform_tree_in` | `[]kt/state/transform_tree_sample` | snapshot | `TTRE` |
+| `audio_in` | `[]kt/audition/audio_sample` | stream | `ASM1` |
+| `aux_command_in` | `kt/command/command` | snapshot | `CMND` |
+| `tactile_in` | `[]kt/tactile/tactile_sample` | stream | `TACT` |
+
+### Outputs
+
+| Port | Datatype | Driven by |
+| --- | --- | --- |
+| `vision_out` | `[]kt/vision/image_sample` | `vision_in` |
+| `metrics_out` | `kt/common/element_array` | `metrics_in` |
+| `proprioception_out` | `kt/proprioception/proprioception_sample` | `proprioception_in` |
+| `locomotion_out` | `kt/motor/motor_sample` | `locomotion_in` |
+| `exteroception_out` | `[]kt/exteroception/exteroception_sample` | `exteroception_in` |
+| `interoception_out` | `[]kt/interoception/interoception_sample` | `interoception_in` |
+| `state_estimate_out` | `[]kt/state/robot_state_estimate` | `state_estimate_in` |
+| `transform_tree_out` | `[]kt/state/transform_tree_sample` | `transform_tree_in` |
+| `audio_out` | `[]kt/audition/audio_sample` | `audio_in` |
+| `aux_command_out` | `kt/command/command` | `aux_command_in` |
+| `tactile_out` | `[]kt/tactile/tactile_sample` | `tactile_in` |
+| `status` | `kt/common/blob_sample` | internal liveness |
+
+`vision_out` and the other `[]T` outputs declare the logical collection type. On the wire they remain canonical `ElementArray` (`ELAR`) with the inner sample datatype. `metrics_out` is process-built `ElementArray` of `kt/observability/node_metrics`.
+
+### Relay map
+
+```text
+vision_in           → vision_out
+metrics_in          → metrics_out
+proprioception_in   → proprioception_out
+locomotion_in       → locomotion_out
+exteroception_in    → exteroception_out
+interoception_in    → interoception_out
+state_estimate_in   → state_estimate_out
+transform_tree_in   → transform_tree_out
+audio_in            → audio_out
+aux_command_in      → aux_command_out
+tactile_in          → tactile_out
+(none)              → status
+```
+
+## Delivery classes
+
+| Class | Behaviour |
+| --- | --- |
+| **stream** | Forwards every accepted sample from this step, in arrival order. Cached samples are not replayed. Multi-source outputs keep the SDK source id. |
+| **snapshot** | Keeps the latest sample per source (or one latest for a single-source port). Publishes when a value changes. |
+| **collect** | Keeps the latest `node_metrics` per source and rebuilds one `ElementArray` when a member changes. |
+| **merge** | Keeps the latest proprioception sample per source and concatenates `parts`, `effectors`, `objects`, `raw_joints`, and `arm_safety`. `workspace_byte_array` uses the last non-empty value. |
+| **command** | `locomotion_in` → `locomotion_out` only. Applies `MotorSample` safety, then forwards the accepted bytes. |
+
+`aux_command_*` is a snapshot of `kt/command/command` (`command` string and `timestamp`). Locomotion safety applies only to `MotorSample` on `locomotion_in`.
+
+Validation levels are `none`, `identifier`, `shallow`, and `full`. Built-in routes use `full` except `state_estimate_*` and `transform_tree_*`, which check the FlatBuffers file identifier.
+
+Malformed stream, collect, merge, or snapshot input fails the SDK callback and is not forwarded. Malformed or policy-rejected locomotion commands are counted and skipped.
+
+## Scheduling and status
+
+The process is fixed-rate. The example [`runtime.json`](runtime.json) runs at 50 Hz. Each step drains every routed input with `ReadMode::AllAvailable`, applies the delivery class, then publishes.
+
+`status` is a `BlobSample` whose `text` is a JSON array of per-lane, per-source liveness records (`lane`, `stream_id`, `label`, `status`, `last_ok_ms_ago`, `last_error`) plus a `gateway_stats` counter record. Heartbeat default is 1000 ms (`KT_STATUS_HEARTBEAT_MS`). Liveness uses `KT_STALE_AFTER_MS` (1200) and `KT_DISCONNECTED_AFTER_MS` (3000).
+
+Collect, merge, snapshot, and status write when dirty, or on the status heartbeat.
+
+## Configuration
+
+Optional instance config lives in `package.ktm.json` / the runtime `config` object.
+
+- `config.routes` may override `validate`, `outputs`, `max_rate_hz`, and `freshness_ms` on catalog inputs. The delivery class for an input stays fixed.
+- `config.command` sets locomotion policy: `stale_timeout_ms` (default 250), optional `max_linear_m_s` and `max_angular_rad_s`, and optional `session_id`. After a live command, a stale timeout emits one explicit zero `MotorSample`. Velocity clamps are off unless set.
+
+## Runtime
+
+Pass `--package PATH --runtime PATH`, or set `KT_RUNTIME`. `--mode live` is accepted.
+
+The bundled `runtime.json` is one SHM + LAN + HTTP example. A runtime may bind a process port to a different wire channel name. Unrouted declared ports stay unused. The process handles SIGINT/SIGTERM through the SDK `CloseHandle`.
 
 ## Build and test
 
-Daniel approved the current camera testing/release scope on 2026-12-10 as
-Linux x64 (`linux_20`) and Linux ARM64 (`linux_arm64`) only. This replaces the
-previous 15-target requirement for this package, without changing libkt or SDK
-release matrices or historical archives. Both required targets must be supplied
-by the exact selected dependencies; foreign artifacts are never substituted.
-The private publisher uses the normal current-KTM lifecycle described below;
-publication and installed acceptance remain separate checks.
+KTM selects the published Rust SDK, Messages, and libkt graph. This package pins `kt-rust-sdk@0.1.0+build.47717`, `kt-messages@0.1.0+build.44717`, and `libkt@0.1.4+build.47697` so the SDK and libkt builds agree. [`scripts/cargo.py`](scripts/cargo.py) builds or tests from those crate artifacts. Staging stays outside the source tree.
 
-The recipe follows `kt-rust-template`: KTM selects and verifies the published
-Rust SDK, Messages and libkt graph; Cargo uses those exact crate artifacts. Both
-SDK and Messages inventories are checked before extraction. Cargo.lock fixes
-registry resolution; a cold cache needs crates.io metadata. This is a library
-consumer, not a claim that the unfinished Rust adapter/codegen path is qualified.
-No private workspace paths or copied runtime crates are required. Build staging
-must be outside source. Caches/output should be configured under Projects.
+```sh
+ktm project build
+ktm project test
+```
 
-`package.ktm.json` and `runtime.json` are the only active primary documents.
-The runtime routes are deployment choices; bind to loopback for local testing.
-The process handles SIGINT/SIGTERM through the SDK CloseHandle.
+Supported targets are Linux x64 (`linux_20`) and Linux ARM64 (`linux_arm64`). See [PLATFORMS.md](PLATFORMS.md). The native executable name remains `robot_driver`.
 
-## Migration boundary
+## Scope
 
-[Features not translated](MIGRATION.md) records the explicit reduced scope.
-The complete old implementation is preserved on
-[`legacy/pre-rust-sdk-20261020`](https://github.com/Kinematic-Trees-Packages/robot-driver-gateway/tree/legacy/pre-rust-sdk-20261020).
-Recording/playback modes and their routes are deliberately absent on main.
-Use `--package PATH --runtime PATH`; `--mode live` is accepted, playback is rejected.
-
-`KT_STALE_AFTER_MS` (1200) and `KT_DISCONNECTED_AFTER_MS` (3000) retain the legacy liveness thresholds. Video sends only updated cameras per tick; metrics/proprioception remain latest-state aggregates.
-
-## Private package publication
-The repository and registry package are private. TeamCity builds/tests/packs the current source in the same target-specific compiler images as libkt, seals the candidate, then publishes those unchanged bytes with `--visibility private`. The publisher does not rebuild. Successful KTM artifacts are selected automatically and recorded for each run.
-
-## Multi-platform builds
-
-The build/Pack matrix contains Linux x64 (`linux_20`) and Linux ARM64 (`linux_arm64`) only. See [PLATFORMS.md](PLATFORMS.md) for runtime-provider and capture-device limits. Use your own runtime document to choose transport; no process code forces SHM. The published release manifest is authoritative for available platforms.
-
-Transport is selected exclusively by the runtime document passed through `--runtime`
-(or `KT_RUNTIME`). The bundled `runtime.json` is an SHM example, not a constraint.
-A different supported runtime may use HTTP/LAN/other SDK transports without recompiling.
-The process queries declared ports through the SDK on every tick. A declared but
-currently unrouted port is optional; every other runtime or payload error remains
-a failure. A supervising runtime may apply a supported route delta without
-restarting this process. The process adds no file watcher, route cache or transport
-fallback, and does not bypass SDK validation.
-
-## CI artifact inputs and publication
-
-The existing private TeamCity publisher consumes exact successful `libkt`,
-`kt-rust-sdk` and `kt-messages` artifacts, including their transitive closure.
-Source commits and successful declared dependency publications trigger it.
-`matrix-inputs.py` requires `KT_CI_PACKAGE_INPUTS` and `KT_CI_ARTIFACT_HELPER`;
-there is no registry or installed-store fallback for compilation.
-
-The four source-owned `scripts/delivery/*.sh` gates compile both approved Linux
-targets, create a normal prebuilt KTM project, Pack it offline against the exact
-original dependency releases, check it and compare every released binary to its
-compiler receipt. Linux x64 unit tests run in its compiler image; ARM64 is
-cross-compiled and audited, not claimed native-executed. No physical camera runs.
-
-Pack state stays in `work/pack-input` under the same service user and checkout.
-The shared CI publisher seals that project and its exact candidate, publishes
-once with private visibility, and reconciles the immutable release. Publication
-never recreates Pack state, rebuilds, copies credentials or uses manifest-only
-upload. The central current KTM is selected afresh for each job and recorded,
-not pinned to an ongoing fixed build. Both Linux x64 and ARM64 are required.
-
-`test-published-dependencies.py` and `test-ci-delivery.py` check exact artifact
-admission and failure handling. These fixtures do not establish release or
-installed acceptance. Registry-backed consumer verification remains a separate
-read-only delivery gate after publication.
-
-## Native deployment capability evidence
-
-Native-host matrix builds query the **selected libkt** through its frozen,
-inert capability ABI and bind the resulting transport claims to the exact camera
-executable. Pack carries that descriptor in the root package's selected inventory;
-KTM admission never runs the query or starts the application to inspect it.
-The archive audit compares descriptor, executable and build-receipt hashes.
-Cross-target builds remain in the platform matrix but do not borrow host runtime
-claims. A descriptor is build evidence, not a synthetic-video, hardware or Stop
-qualification result; those lifecycle gates remain separate.
-
-Prebuilt Pack artifacts declare the native runtime and retain libkt/Messages as runtime inputs. Rust SDK crates remain compile-input provenance in the matrix receipt; the installed executable does not invoke a Rust adapter or install a compiler. `pack-matrix.py --target linux_20` is a bounded local qualifier; automatic CI still defaults to all targets.
-
-Only ports routed by the supplied runtime are read/written. A receive-only vision deployment needs no fabricated video/status/motor routes; configured-port payload and SDK failures still propagate.
-
-The `video` and `video_lan` ports declare the logical collection type
-`[]kt/vision/image_sample`. Their wire representation remains canonical
-`ElementArray` (`ELAR`) with `kt/vision/image_sample` inner payloads; this binds
-the generated gateway and viewer to the actual element type. No codec, SDK
-callback or transport selection changes with this declaration.
+Recording, playback, and the legacy private runtime are out of scope. See [MIGRATION.md](MIGRATION.md). `--mode playback` is rejected.

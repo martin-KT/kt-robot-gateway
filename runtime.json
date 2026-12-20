@@ -11,7 +11,7 @@
   "transport": {
     "kt_shm": {
       "routes": {
-        "vision": {
+        "vision_in": {
           "mode": "client",
           "service": "kt/video/*",
           "wire": {
@@ -50,15 +50,9 @@
           "maxSampleSize": 1048576,
           "discoveryIntervalMs": 1000
         },
-        "locomotion_command": {
+        "locomotion_out": {
           "mode": "server",
           "service": "kt/locomotion/command",
-          "subscriberBufferSize": 2,
-          "maxSampleSize": 16384
-        },
-        "motor_command": {
-          "mode": "server",
-          "service": "kt/motor/command",
           "subscriberBufferSize": 2,
           "maxSampleSize": 16384
         }
@@ -70,26 +64,29 @@
         "port": 47889
       },
       "routes": {
-        "video_lan": {
+        "vision_out": {
           "mode": "server",
           "wire": {
-            "channel": "video"
+            "channel": "vision_out"
           }
         },
-        "metrics_lan": {
+        "metrics_out": {
           "mode": "server",
           "wire": {
-            "channel": "metrics"
+            "channel": "metrics_out"
           }
         },
-        "proprioception": {
+        "proprioception_out": {
           "mode": "server",
           "wire": {
-            "channel": "proprioception"
+            "channel": "proprioception_out"
           }
         },
-        "locomotion": {
-          "mode": "server"
+        "locomotion_in": {
+          "mode": "server",
+          "wire": {
+            "channel": "locomotion"
+          }
         }
       }
     },
@@ -99,12 +96,12 @@
         "port": 47910
       },
       "routes": {
-        "video": {
+        "vision_out": {
           "mode": "server",
           "path": "/output/video",
           "method": "GET"
         },
-        "metrics": {
+        "metrics_out": {
           "mode": "server",
           "path": "/output/metrics",
           "method": "GET"
@@ -150,9 +147,13 @@
     }
   ],
   "channelOverrides": {
-    "vision": {
+    "vision_in": {
       "codec": {
         "decode": "passthrough"
+      },
+      "buffer": {
+        "capacity": 2,
+        "treatment": "drop_old"
       }
     },
     "metrics_in": {
@@ -165,47 +166,114 @@
         "decode": "passthrough"
       }
     },
-    "locomotion": {
+    "locomotion_in": {
       "codec": {
         "decode": "passthrough"
       }
     },
-    "video": {
+    "vision_out": {
       "codec": {
         "encode": "passthrough"
       }
     },
-    "video_lan": {
+    "metrics_out": {
       "codec": {
         "encode": "passthrough"
       }
     },
-    "metrics": {
+    "locomotion_out": {
       "codec": {
         "encode": "passthrough"
       }
     },
-    "metrics_lan": {
-      "codec": {
-        "encode": "passthrough"
-      }
-    },
-    "locomotion_command": {
-      "codec": {
-        "encode": "passthrough"
-      }
-    },
-    "motor_command": {
-      "codec": {
-        "encode": "passthrough"
-      }
-    },
-    "proprioception": {
+    "proprioception_out": {
       "codec": {
         "encode": "passthrough"
       }
     },
     "status": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "exteroception_in": {
+      "codec": {
+        "decode": "passthrough"
+      },
+      "buffer": {
+        "capacity": 2,
+        "treatment": "drop_old"
+      }
+    },
+    "exteroception_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "interoception_in": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "interoception_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "state_estimate_in": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "state_estimate_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "transform_tree_in": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "transform_tree_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "audio_in": {
+      "codec": {
+        "decode": "passthrough"
+      },
+      "buffer": {
+        "capacity": 2,
+        "treatment": "drop_old"
+      }
+    },
+    "audio_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "aux_command_in": {
+      "codec": {
+        "decode": "passthrough"
+      }
+    },
+    "aux_command_out": {
+      "codec": {
+        "encode": "passthrough"
+      }
+    },
+    "tactile_in": {
+      "codec": {
+        "decode": "passthrough"
+      },
+      "buffer": {
+        "capacity": 2,
+        "treatment": "drop_old"
+      }
+    },
+    "tactile_out": {
       "codec": {
         "encode": "passthrough"
       }

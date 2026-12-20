@@ -1,13 +1,32 @@
 //! A transport-neutral SDK process: validate, aggregate and relay channel bytes.
+mod command;
+mod generated_routes;
 mod relay;
+mod route;
 mod sdk_runtime;
+mod stats;
 
 use anyhow::{bail, Context, Result};
 use kt_sdk::{Context as SdkContext, NextStep, Process, ReadMode};
 use relay::Relay;
+use route::DeliveryClass;
 use std::{env, path::PathBuf};
 
 impl Process for Relay {
+    fn setup(&mut self, ctx: &mut SdkContext<'_>) -> kt_sdk::Result<NextStep> {
+        match ctx.configuration_json() {
+            Ok(config) => {
+                *self = Relay::from_config(&config).map_err(|e| {
+                    kt_sdk::Error::new(kt_sdk::ErrorCategory::InvalidArgument, format!("{e:#}"))
+                })?;
+            }
+            Err(_) => {
+                // No configuration document / ABI: keep default route table.
+            }
+        }
+        Ok(NextStep::Continue)
+    }
+
     fn step(&mut self, ctx: &mut SdkContext<'_>) -> kt_sdk::Result<NextStep> {
         self.tick(ctx).map_err(|e| {
             kt_sdk::Error::new(kt_sdk::ErrorCategory::PayloadDecode, format!("{e:#}"))
@@ -18,45 +37,139 @@ impl Process for Relay {
 
 impl Relay {
     fn tick(&mut self, ctx: &mut SdkContext<'_>) -> Result<()> {
-        for (input, outputs) in [
-            ("vision", &["video", "video_lan"][..]),
-            ("metrics_in", &["metrics", "metrics_lan"][..]),
-            ("proprioception_in", &["proprioception"][..]),
-            ("locomotion", &["locomotion_command", "motor_command"][..]),
-        ] {
+        let started = self.begin_step();
+        // Clone route descriptors for this step so we can mutate lane state
+        // without fighting the borrow on `self.routes`.
+        let routes = self.routes.clone();
+        for route in &routes {
             // Route membership belongs to the live runtime, not a startup JSON
             // snapshot. The SDK validates declared names before reaching libkt.
-            let Some(messages) = optional_route(ctx.read_raw(input, ReadMode::AllAvailable, 0))?
+            if route.class == DeliveryClass::Command {
+                // Fixed-rate command lane: drain to empty every step, even when
+                // no samples arrive, so the stale-timeout zero can fire.
+                let messages =
+                    optional_route(ctx.read_raw(&route.input, ReadMode::AllAvailable, 0))?
+                        .unwrap_or_default();
+                let mut accepted_any = false;
+                for message in messages {
+                    let source = message.source_id().unwrap_or("default").to_owned();
+                    let payload = message.into_payload();
+                    if self.accept_command(route, &source, &payload)? {
+                        accepted_any = true;
+                    }
+                }
+                if self.finish_command_step(accepted_any) {
+                    let payload = self.output(route)?;
+                    for output in &route.outputs {
+                        if optional_route(ctx.write_raw(output, &payload))?.is_some() {
+                            self.stats.record_write(payload.len());
+                        }
+                    }
+                }
+                continue;
+            }
+
+            let Some(messages) =
+                optional_route(ctx.read_raw(&route.input, ReadMode::AllAvailable, 0))?
             else {
                 continue;
             };
             if messages.is_empty() {
                 continue;
             }
-            self.begin_batch(input);
+            self.begin_batch(route);
             for message in messages {
-                self.accept(
-                    input,
-                    message.source_id().unwrap_or("default"),
-                    message.payload(),
-                )?;
+                let source = message.source_id().unwrap_or("default").to_owned();
+                let remote = message.remote_time_ns();
+                let payload = message.into_payload();
+                self.accept(route, &source, payload, remote)?;
             }
-            if input == "vision" {
-                // Logical []ImageSample outputs are source-aware SDK channels.
-                // libkt owns collection framing for the selected transport.
-                for (source, payload) in &self.video {
-                    for output in outputs {
-                        optional_route(ctx.write_raw_from(output, source, payload))?;
+            if route.uses_write_raw_from() {
+                // Logical []T outputs are source-aware SDK channels; libkt owns
+                // collection framing. Stream: every frame this step, in order.
+                // Snapshot: changed sources only.
+                match route.class {
+                    DeliveryClass::Stream => {
+                        let frames = self.take_stream_frames(&route.input);
+                        for (source, payload) in frames {
+                            for output in &route.outputs {
+                                if optional_route(ctx.write_raw_from(
+                                    output,
+                                    &source,
+                                    payload.as_ref(),
+                                ))?
+                                .is_some()
+                                {
+                                    self.stats.record_write(payload.len());
+                                }
+                            }
+                        }
+                    }
+                    DeliveryClass::Snapshot => {
+                        let changed = self.snapshot_changed(route);
+                        for (source, payload) in changed {
+                            for output in &route.outputs {
+                                if optional_route(ctx.write_raw_from(
+                                    output,
+                                    &source,
+                                    payload.as_ref(),
+                                ))?
+                                .is_some()
+                                {
+                                    self.stats.record_write(payload.len());
+                                }
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            } else if route.class == DeliveryClass::Snapshot {
+                if !self.snapshot_changed(route).is_empty() {
+                    let payload = self.output(route)?;
+                    for output in &route.outputs {
+                        if optional_route(ctx.write_raw(output, &payload))?.is_some() {
+                            self.stats.record_write(payload.len());
+                        }
                     }
                 }
+            } else if route.class == DeliveryClass::Collect {
+                if self.collect_is_dirty(&route.input) {
+                    let payload = self.output(route)?;
+                    self.stats.collect_rebuilds = self.stats.collect_rebuilds.saturating_add(1);
+                    for output in &route.outputs {
+                        if optional_route(ctx.write_raw(output, &payload))?.is_some() {
+                            self.stats.record_write(payload.len());
+                        }
+                    }
+                    self.clear_collect_dirty(&route.input);
+                }
+            } else if route.class == DeliveryClass::Merge {
+                if self.merge_is_dirty(&route.input) {
+                    let payload = self.output(route)?;
+                    for output in &route.outputs {
+                        if optional_route(ctx.write_raw(output, &payload))?.is_some() {
+                            self.stats.record_write(payload.len());
+                        }
+                    }
+                    self.clear_merge_dirty(&route.input);
+                }
             } else {
-                let payload = self.output(input)?;
-                for output in outputs {
-                    optional_route(ctx.write_raw(output, &payload))?;
+                let payload = self.output(route)?;
+                for output in &route.outputs {
+                    if optional_route(ctx.write_raw(output, &payload))?.is_some() {
+                        self.stats.record_write(payload.len());
+                    }
                 }
             }
         }
-        optional_route(ctx.write_raw("status", &self.status()?))?;
+        if self.status_should_write() {
+            let payload = self.status()?;
+            if optional_route(ctx.write_raw("status", &payload))?.is_some() {
+                self.stats.record_write(payload.len());
+            }
+            self.mark_status_written();
+        }
+        self.end_step(started);
         Ok(())
     }
 }

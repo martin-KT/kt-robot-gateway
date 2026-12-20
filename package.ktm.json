@@ -2,7 +2,7 @@
   "schemaVersion": "4",
   "metadata": {
     "name": "robot-driver-gateway",
-    "namespace": "kinematic-trees",
+    "namespace": "martin-kt",
     "version": "0.2.0",
     "description": "Live aggregation and command relay using the canonical Rust SDK.",
     "author": "Kinematic Trees",
@@ -114,7 +114,8 @@
     }
   ],
   "runtime": {
-    "sdk": "rust"
+    "sdk": "rust",
+    "languageVersion": "^1.85"
   },
   "dependencies": {
     "system": [],
@@ -122,13 +123,13 @@
       {
         "owner": "kinematic-trees",
         "name": "kt-rust-sdk",
-        "version": "0.1.0",
+        "version": "0.1.0+build.47717",
         "environmentSelector": "target"
       },
       {
         "owner": "kinematic-trees",
         "name": "kt-messages",
-        "version": "0.1.0",
+        "version": "0.1.0+build.44717",
         "environments": {
           "linux_20": "portable",
           "linux_arm64": "portable"
@@ -137,7 +138,7 @@
       {
         "owner": "kinematic-trees",
         "name": "libkt",
-        "version": "0.1.4",
+        "version": "0.1.4+build.47697",
         "environmentSelector": "target"
       }
     ],
@@ -151,7 +152,7 @@
   "dataflow": {
     "inputs": [
       {
-        "name": "vision",
+        "name": "vision_in",
         "datatype": "[]kt/vision/image_sample",
         "description": "Logical multi-source ImageSample input; transport and codecs come from runtime configuration",
         "required": false
@@ -163,64 +164,225 @@
         "required": false
       },
       {
-        "name": "locomotion",
-        "datatype": "kt/motor/motor_sample",
-        "description": "Abstract locomotion command input; transport comes from runtime configuration",
+        "name": "proprioception_in",
+        "datatype": "[]kt/proprioception/proprioception_sample",
+        "description": "Multi-source proprioception samples to merge",
         "required": false
       },
       {
-        "name": "proprioception_in",
-        "datatype": "[]kt/proprioception/proprioception_sample",
-        "description": "Multi-source robot proprioception samples to aggregate",
+        "name": "locomotion_in",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Locomotion MotorSample command input",
+        "required": false
+      },
+      {
+        "name": "exteroception_in",
+        "datatype": "[]kt/exteroception/exteroception_sample",
+        "description": "Multi-source exteroception (e.g. lidar and IMU distinguished by source id)",
+        "required": false
+      },
+      {
+        "name": "interoception_in",
+        "datatype": "[]kt/interoception/interoception_sample",
+        "description": "Multi-source interoception (e.g. battery)",
+        "required": false
+      },
+      {
+        "name": "state_estimate_in",
+        "datatype": "[]kt/state/robot_state_estimate",
+        "description": "Multi-source robot state estimates",
+        "required": false
+      },
+      {
+        "name": "transform_tree_in",
+        "datatype": "[]kt/state/transform_tree_sample",
+        "description": "Multi-source transform trees",
+        "required": false
+      },
+      {
+        "name": "audio_in",
+        "datatype": "[]kt/audition/audio_sample",
+        "description": "Multi-source AudioSample input; transport and codecs come from runtime configuration",
+        "required": false
+      },
+      {
+        "name": "aux_command_in",
+        "datatype": "kt/command/command",
+        "description": "Auxiliary string Command (not MotorSample locomotion safety)",
+        "required": false
+      },
+      {
+        "name": "tactile_in",
+        "datatype": "[]kt/tactile/tactile_sample",
+        "description": "Multi-source TactileSample input (pressure, bumper, force, torque)",
         "required": false
       }
     ],
     "outputs": [
       {
-        "name": "video",
+        "name": "vision_out",
         "datatype": "[]kt/vision/image_sample",
-        "description": "Binary ElementArray<kt/vision/image_sample> containing latest compressed samples per discovered source"
+        "description": "Source-tagged ImageSample outputs; libkt owns collection framing"
       },
       {
-        "name": "video_lan",
-        "datatype": "[]kt/vision/image_sample",
-        "description": "Alternate ElementArray<kt/vision/image_sample> output (LAN in the example runtime)"
-      },
-      {
-        "name": "metrics",
+        "name": "metrics_out",
         "datatype": "kt/common/element_array",
-        "description": "Binary ElementArray<kt/observability/node_metrics> containing latest metrics per discovered node"
+        "description": "Process-framed ElementArray of node_metrics (element_datatype kt/observability/node_metrics)"
       },
       {
-        "name": "metrics_lan",
-        "datatype": "kt/common/element_array",
-        "description": "Alternate ElementArray<kt/observability/node_metrics> output (LAN in the example runtime)"
-      },
-      {
-        "name": "locomotion_command",
-        "datatype": "kt/motor/motor_sample",
-        "description": "Latest abstract locomotion command republished robot-locally for a base-specific ROS1 adapter node"
-      },
-      {
-        "name": "motor_command",
-        "datatype": "kt/motor/motor_sample",
-        "description": "Latest Teleop MotorSample command republished robot-locally for joint/base motor consumers"
-      },
-      {
-        "name": "proprioception",
+        "name": "proprioception_out",
         "datatype": "kt/proprioception/proprioception_sample",
-        "description": "Combined proprioception sample output; transport comes from runtime configuration"
+        "description": "Lossless field-concat merge of parts/effectors/objects/raw_joints/arm_safety; workspace_byte_array last-non-empty wins"
+      },
+      {
+        "name": "locomotion_out",
+        "datatype": "kt/motor/motor_sample",
+        "description": "Accepted MotorSample (byte passthrough) or explicit stale-timeout zero"
+      },
+      {
+        "name": "exteroception_out",
+        "datatype": "[]kt/exteroception/exteroception_sample",
+        "description": "Source-tagged ExteroceptionSample stream; never replays cached samples"
+      },
+      {
+        "name": "interoception_out",
+        "datatype": "[]kt/interoception/interoception_sample",
+        "description": "Latest InteroceptionSample per source; published on change only"
+      },
+      {
+        "name": "state_estimate_out",
+        "datatype": "[]kt/state/robot_state_estimate",
+        "description": "Latest RobotStateEstimate per source; published on change only"
+      },
+      {
+        "name": "transform_tree_out",
+        "datatype": "[]kt/state/transform_tree_sample",
+        "description": "Latest TransformTreeSample per source; published on change only"
+      },
+      {
+        "name": "audio_out",
+        "datatype": "[]kt/audition/audio_sample",
+        "description": "Source-tagged AudioSample stream; never replays cached samples"
+      },
+      {
+        "name": "aux_command_out",
+        "datatype": "kt/command/command",
+        "description": "Latest Command; published on change only"
+      },
+      {
+        "name": "tactile_out",
+        "datatype": "[]kt/tactile/tactile_sample",
+        "description": "Source-tagged TactileSample stream; never replays cached samples"
       },
       {
         "name": "status",
         "datatype": "kt/common/blob_sample",
-        "description": "JSON stream status records"
+        "description": "BlobSample.text is a JSON array of per-lane per-source liveness records (lane, stream_id, label, status, last_ok_ms_ago, last_error)"
       }
     ]
   },
   "config": {
     "type": "object",
-    "properties": {},
+    "properties": {
+      "routes": {
+        "type": "array",
+        "description": "Optional overrides for the built-in relay table (scripts/gateway_routes.json). May change validate, outputs, max_rate_hz, freshness_ms on catalog inputs. Empty or omitted uses generated defaults. Class changes are rejected.",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "input"
+          ],
+          "properties": {
+            "input": {
+              "type": "string",
+              "enum": [
+                "vision_in",
+                "metrics_in",
+                "proprioception_in",
+                "locomotion_in",
+                "exteroception_in",
+                "interoception_in",
+                "state_estimate_in",
+                "transform_tree_in",
+                "audio_in",
+                "aux_command_in",
+                "tactile_in"
+              ]
+            },
+            "outputs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z_][a-z0-9_]*$"
+              }
+            },
+            "class": {
+              "type": "string",
+              "enum": [
+                "stream",
+                "snapshot",
+                "command",
+                "collect",
+                "merge"
+              ],
+              "description": "Must match the built-in class for that input in Phase 2."
+            },
+            "validate": {
+              "type": "string",
+              "enum": [
+                "none",
+                "identifier",
+                "shallow",
+                "full"
+              ]
+            },
+            "max_rate_hz": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "freshness_ms": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "command": {
+        "type": "object",
+        "description": "Locomotion MotorSample safety policy (Phase 3). Rejects are counted; they never fail Process::step. Velocity clamps are optional and robot-specific \u2014 omit them for a universal default.",
+        "additionalProperties": false,
+        "properties": {
+          "stale_timeout_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "After this many ms without an accepted command, emit one explicit zero MotorSample (new sequence, gateway session_id) then wait for a live command. 0 disables. Default 250."
+          },
+          "max_linear_m_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "description": "Optional |translational_velocity.x| reject threshold (m/s). null/omitted = do not enforce. TurtleBot Waffle Pi instances may set 0.26."
+          },
+          "max_angular_rad_s": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "exclusiveMinimum": 0,
+            "description": "Optional |rotational_velocity.z| reject threshold (rad/s). null/omitted = do not enforce. TurtleBot Waffle Pi instances may set 1.82."
+          },
+          "session_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Gateway session id stamped on stale-zero samples. Default is a unique gw-<unix_ns> chosen at process start so a restart is distinguishable."
+          }
+        }
+      }
+    },
     "required": []
   }
 }
